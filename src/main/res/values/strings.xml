@@ -487,7 +487,11 @@
     <string name="no_geometry">Geometry is missing</string>
     <string name="null_value">(null)</string>
 
-    <string name="forms_title">Choose Forms to add</string>
-    <string name="raster_title">Choose Styles</string>
+
+    <string name="forms_vector_layer">Vector Layer</string>
+    <string name="forms_title">Choose Form to add</string>
+
+    <string name="raster_title">Raster layers (styles)</string>
+<!--    <string name="raster_title">Choose Styles</string>-->
 
 </resources>
