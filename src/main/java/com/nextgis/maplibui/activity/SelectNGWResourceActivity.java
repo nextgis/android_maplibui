@@ -293,36 +293,69 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
                     //get selected raster for checkState
                     List<NGWResourcesListAdapter.Option> selectedRaterList = mListAdapter.choosedOptionsRaster.get(checkState.getId());
 
-                    for (NGWResourcesListAdapter.Option option : selectedRaterList){
-                        // create tiles url
-                        String layerURL = layer.getTMSUrlByRemoteId(option.resId);
+                    if (selectedRaterList == null){
+                        if (!layer.getStyles().isEmpty()) {
+                            long styleId = layer.getStyleId(0);
+                            String layerURL = layer.getTMSUrlByRemoteId(styleId);
 
-                        if (layerURL == null) {
-                            Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
-                            return false;
+                            if (layerURL == null) {
+                                Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
+                                return false;
+                            }
+
+                            //create layer
+                            final NGWRasterLayer newLayer;
+                            if (resource instanceof WebMap) {
+                                final NGWWebMapLayerUI webmap = new NGWWebMapLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
+                                webmap.setChildren(((WebMap) resource).getChildren());
+                                newLayer = webmap;
+                            } else {
+                                newLayer = new NGWRasterLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
+                                newLayer.getExtents().set(layer.getExtent());
+                            }
+
+                            newLayer.setName(layer.getName());
+                            newLayer.setRemoteId(layer.getRemoteId());
+                            newLayer.setURL(layerURL);
+                            newLayer.setTMSType(TMSTYPE_OSM);
+                            newLayer.setVisible(true);
+                            newLayer.setAccountName(connection.getName());
+                            newLayer.setMinZoom(GeoConstants.DEFAULT_MIN_ZOOM);
+                            newLayer.setMaxZoom(GeoConstants.DEFAULT_MAX_ZOOM);
+                            mGroupLayer.addLayer(newLayer);
                         }
 
-                        //create layer
-                        final NGWRasterLayer newLayer;
-                        if (resource instanceof WebMap) {
-                            final NGWWebMapLayerUI webmap = new NGWWebMapLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
-                            webmap.setChildren(((WebMap) resource).getChildren());
-                            newLayer = webmap;
-                        } else {
-                            newLayer = new NGWRasterLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
-                            newLayer.getExtents().set(layer.getExtent());
-                        }
+                    } else
+                        for (NGWResourcesListAdapter.Option option : selectedRaterList){
+                            // create tiles url
+                            String layerURL = layer.getTMSUrlByRemoteId(option.resId);
 
-                        newLayer.setName(option.resName);
-                        newLayer.setRemoteId(layer.getRemoteId());
-                        newLayer.setURL(layerURL);
-                        newLayer.setTMSType(TMSTYPE_OSM);
-                        newLayer.setVisible(true);
-                        newLayer.setAccountName(connection.getName());
-                        newLayer.setMinZoom(GeoConstants.DEFAULT_MIN_ZOOM);
-                        newLayer.setMaxZoom(GeoConstants.DEFAULT_MAX_ZOOM);
-                        mGroupLayer.addLayer(newLayer);
-                    }
+                            if (layerURL == null) {
+                                Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
+                                return false;
+                            }
+
+                            //create layer
+                            final NGWRasterLayer newLayer;
+                            if (resource instanceof WebMap) {
+                                final NGWWebMapLayerUI webmap = new NGWWebMapLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
+                                webmap.setChildren(((WebMap) resource).getChildren());
+                                newLayer = webmap;
+                            } else {
+                                newLayer = new NGWRasterLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
+                                newLayer.getExtents().set(layer.getExtent());
+                            }
+
+                            newLayer.setName(option.resName);
+                            newLayer.setRemoteId(layer.getRemoteId());
+                            newLayer.setURL(layerURL);
+                            newLayer.setTMSType(TMSTYPE_OSM);
+                            newLayer.setVisible(true);
+                            newLayer.setAccountName(connection.getName());
+                            newLayer.setMinZoom(GeoConstants.DEFAULT_MIN_ZOOM);
+                            newLayer.setMaxZoom(GeoConstants.DEFAULT_MAX_ZOOM);
+                            mGroupLayer.addLayer(newLayer);
+                        }
                     mGroupLayer.save();
                 }
             }
