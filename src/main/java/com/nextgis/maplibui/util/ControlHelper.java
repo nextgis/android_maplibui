@@ -92,6 +92,7 @@ import static com.nextgis.maplib.util.GeoConstants.GTMultiPoint;
 import static com.nextgis.maplib.util.GeoConstants.GTMultiPolygon;
 import static com.nextgis.maplib.util.GeoConstants.GTPoint;
 import static com.nextgis.maplib.util.GeoConstants.GTPolygon;
+import static com.nextgis.maplibui.util.ConstantsUI.JSON_ALLOW_NEW_VALUES;
 import static com.nextgis.maplibui.util.ConstantsUI.JSON_INPUT_SEARCH;
 import static com.nextgis.maplibui.util.ConstantsUI.JSON_SHOW_LAST_KEY;
 
@@ -155,6 +156,12 @@ public final class ControlHelper
             throws JSONException
     {
         return attributes.has(JSON_INPUT_SEARCH) && attributes.getBoolean(JSON_INPUT_SEARCH);
+    }
+
+    public static boolean isFreeValue(JSONObject attributes)
+            throws JSONException
+    {
+        return attributes.has(JSON_ALLOW_NEW_VALUES) && attributes.getBoolean(JSON_ALLOW_NEW_VALUES);
     }
 
     public static String getFieldName(String fieldName) {

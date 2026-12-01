@@ -760,7 +760,8 @@ public class FormBuilderModifyAttributesActivity extends ModifyAttributesActivit
                 break;
 
             case JSON_COMBOBOX_VALUE:
-                if (ControlHelper.isAutoComplete(element.getJSONObject(JSON_ATTRIBUTES_KEY)))
+                if (ControlHelper.isAutoComplete(element.getJSONObject(JSON_ATTRIBUTES_KEY))
+                 || ControlHelper.isFreeValue(element.getJSONObject(JSON_ATTRIBUTES_KEY)) )
                     control = (AutoTextEdit) View.inflate(context, R.layout.formtemplate_autoedittext, null);
                 else
                     control = (Combobox) View.inflate(context, R.layout.formtemplate_combobox, null);
