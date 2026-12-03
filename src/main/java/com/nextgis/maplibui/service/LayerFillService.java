@@ -146,6 +146,7 @@ public class LayerFillService extends Service implements IProgressor {
     public static final String KEY_PATH = "path";
     public static final String KEY_LAYER_PATH = "layer_path";
     public static final String KEY_IS_NGFP_OPEN = "isNgfpOpen";
+    public static final String KEY_IS_NEW_JSON_FORM = "isNewJsonForm";
     public static final String KEY_IS_MBTILES_DIRECT_OPEN = "isDirectOpen";
     public static final String KEY_MIN_ZOOM = "min_zoom";
     public static final String KEY_MAX_ZOOM = "max_zoom";
@@ -592,6 +593,7 @@ public class LayerFillService extends Service implements IProgressor {
         boolean startLayerFill; // false if fill second form from layer - no need to create layer
         boolean isNGFPOpen = false;
         boolean isUseDirectJsonFormDownload = false;
+        boolean isNewJsonFormOpened = false;
 
         UnzipForm(Intent intent) {
             super(intent);
@@ -600,6 +602,7 @@ public class LayerFillService extends Service implements IProgressor {
             mAccount = intent.getExtras().getString(KEY_ACCOUNT, "");
             startLayerFill = intent.getExtras().getBoolean(KEY_START_LAYER_FILL, true);
             isNGFPOpen  = intent.getExtras().getBoolean(KEY_IS_NGFP_OPEN, false);
+            isNewJsonFormOpened  = intent.getExtras().getBoolean(KEY_IS_NEW_JSON_FORM, false);
             isUseDirectJsonFormDownload = intent.getExtras().getBoolean(KEY_USE_JSON_FORM_DIRECT_DOWNLOAD, false);
         }
 
@@ -649,7 +652,7 @@ public class LayerFillService extends Service implements IProgressor {
                         progressor.setMax(nSize);
                         progressor.setMessage(getString(com.nextgis.maplib.R.string.message_loading));
 
-                        if (isUseDirectJsonFormDownload) {
+                        if (isUseDirectJsonFormDownload || isNewJsonFormOpened) {
                             // download json file
                             if (!mLayerPath.exists() && !mLayerPath.mkdirs()) {
                                 throw new IOException("Cannot create directory: " + mLayerPath.getAbsolutePath());
@@ -663,6 +666,12 @@ public class LayerFillService extends Service implements IProgressor {
                             while ((bytesRead = inputStream.read(buffer1)) != -1) {
                                 output.write(buffer1, 0, bytesRead);
                             }
+                            inputStream.close();
+                            if (isNewJsonFormOpened) {
+
+                            }
+
+
                         } else {
                             ZipInputStream zis = new ZipInputStream(inputStream);
                             ZipEntry ze;
@@ -682,14 +691,20 @@ public class LayerFillService extends Service implements IProgressor {
                         bundle.putSerializable(KEY_LAYER_PATH, mLayerPath);
                         bundle.putString(KEY_NAME, mLayerName);
                         bundle.putBoolean(KEY_WRITE_PERM, isWritePerm);
-                        File dataFile = new File(mLayerPath, NGFP_FILE_DATA);
+
+                        File dataFile = null;
+                        if (isNewJsonFormOpened){
+                            dataFile =  new File(mLayerPath, FILE_FORM_SECOND_PREFIX + formPrefix + ConstantsUI.FILE_FORM);
+                        } else {
+                            dataFile =  new File(mLayerPath, NGFP_FILE_DATA);
+                        }
 
                         long resourceId = mRemoteId;
                         String accountName = mAccount;
                         //read if this local or remote source
 
                         boolean isNgwConnection = false;
-                        if (!isUseDirectJsonFormDownload) {
+                        if (!isUseDirectJsonFormDownload  && !isNewJsonFormOpened) {
                             File formFile = new File(mLayerPath, FILE_FORM); // rename formfile
                             formFile.renameTo(formFile = new File(formFile.getParentFile(), formPrefix + FILE_FORM));
                             File meta = new File(mLayerPath, NGFP_FILE_META);
@@ -783,7 +798,7 @@ public class LayerFillService extends Service implements IProgressor {
                         } else {
                             bundle.putBoolean(LayerFillService.KEY_IS_NGFP_OPEN, isNGFPOpen);
                             bundle.putSerializable(LayerFillService.KEY_PATH, dataFile);
-                            bundle.putBoolean(LayerFillService.KEY_DELETE_SRC_FILE, true);
+                            bundle.putBoolean(LayerFillService.KEY_DELETE_SRC_FILE, isNewJsonFormOpened ? false : true);
 
                             Intent intent = new Intent();
                             intent.putExtras(bundle);
@@ -810,6 +825,7 @@ public class LayerFillService extends Service implements IProgressor {
         File mPath;
         boolean mDeletePath;
         boolean isOpenNGFP = false;
+        boolean isNewJsonFormOpened = false;
 
         VectorLayerFormFillTask(Intent intent) {
             super(intent);
@@ -817,6 +833,7 @@ public class LayerFillService extends Service implements IProgressor {
             mDeletePath = intent.getExtras().getBoolean(KEY_DELETE_SRC_FILE, false);
             mLayer = new VectorLayerUI(mLayerGroup.getContext(), mLayerPath);
             isOpenNGFP =  intent.getExtras().getBoolean(KEY_IS_NGFP_OPEN);
+            isNewJsonFormOpened =  intent.getExtras().getBoolean(KEY_IS_NEW_JSON_FORM);
             initLayer();
         }
 
@@ -838,15 +855,24 @@ public class LayerFillService extends Service implements IProgressor {
                 } else {
                         String jsonText = FileUtil.readFromFile(form);
                         JSONObject allJson = new JSONObject(jsonText);
-                        if (allJson.has("resource")){
-                            JSONObject idObj = allJson.getJSONObject("resource");
-                            if (idObj.has("formbuilder_form")){
-                                JSONObject formbuilder = allJson.getJSONObject("formbuilder_form");
-                                if (formbuilder.has("value")){
-                                    metaJson = formbuilder.getJSONObject("value");
-                                }
+                        if (allJson.has("formbuilder_form")){
+                            JSONObject formbuilder = allJson.getJSONObject("formbuilder_form");
+                            if (formbuilder.has("value")){
+                                metaJson = formbuilder.getJSONObject("value");
                             }
                         }
+
+
+
+//                        if (allJson.has("resource")){
+//                            JSONObject idObj = allJson.getJSONObject("resource");
+//                            if (idObj.has("formbuilder_form")){
+//                                JSONObject formbuilder = allJson.getJSONObject("formbuilder_form");
+//                                if (formbuilder.has("value")){
+//                                    metaJson = formbuilder.getJSONObject("value");
+//                                }
+//                            }
+//                        }
                 }
 
                 if (metaJson != null) {

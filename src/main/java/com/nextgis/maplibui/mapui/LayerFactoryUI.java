@@ -230,7 +230,8 @@ public class LayerFactoryUI
     public void createNewVectorLayerWithForm(
             final Context context,
             final LayerGroup groupLayer,
-            final Uri uri)
+            final Uri uri,
+            final Boolean isNewJsonForm)
     {
         String layerName =
                 FileUtil.getFileNameByUri(context, uri, context.getString(R.string.new_layer));
@@ -243,6 +244,7 @@ public class LayerFactoryUI
             CreateLocalLayerDialog newFragment = new CreateLocalLayerDialog();
             newFragment.setLayerGroup(groupLayer)
                     .setNGFPopenForm()
+                    .setIsNewJsonForm(isNewJsonForm)
                     .setLayerType(LayerFillService.VECTOR_LAYER_WITH_FORM)
                     .setUri(uri)
                     .setLayerName(layerName)

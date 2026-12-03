@@ -349,10 +349,10 @@ public class MapViewBase
     }
 
 
-    public void addLocalVectorLayerWithForm(Uri uri)
+    public void addLocalVectorLayerWithForm(Uri uri, Boolean isNewFormJsonOpened)
     {
         if (mMap != null) {
-            mMap.getLayerFactory().createNewVectorLayerWithForm(getContext(), mMap, uri);
+            mMap.getLayerFactory().createNewVectorLayerWithForm(getContext(), mMap, uri, isNewFormJsonOpened);
         }
     }
 

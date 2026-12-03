@@ -66,6 +66,7 @@ public class CreateLocalLayerDialog
 //    protected Spinner    mSpinner;
             //mCache;
     protected boolean isNGFPopenForm = false;
+    protected boolean isNewJsonForm = false;
 
 
     public CreateLocalLayerDialog setLayerName(String layerName)
@@ -74,6 +75,11 @@ public class CreateLocalLayerDialog
         return this;
     }
 
+    public CreateLocalLayerDialog setIsNewJsonForm(Boolean value)
+    {
+        isNewJsonForm = value;
+        return this;
+    }
 
     public CreateLocalLayerDialog setUri(Uri uri)
     {
@@ -169,6 +175,7 @@ public class CreateLocalLayerDialog
                                 intent.putExtra(LayerFillService.KEY_NAME, mLayerName);
                                 intent.putExtra(LayerFillService.KEY_INPUT_TYPE, mLayerType);
                                 intent.putExtra(LayerFillService.KEY_IS_NGFP_OPEN, isNGFPopenForm);
+                                intent.putExtra(LayerFillService.KEY_IS_NEW_JSON_FORM, isNewJsonForm);
                                 intent.putExtra(LayerFillService.KEY_LAYER_GROUP_ID, mGroupLayer.getId());
                                 int checkedId = radioGroup == null? 0: radioGroup.getCheckedRadioButtonId();
 
