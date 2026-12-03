@@ -985,6 +985,8 @@ public class ModifyAttributesActivity
         if (skip)
             values.putNull(fieldName);
 
+        if (value == null)
+            values.putNull(fieldName);
         return value;
     }
 

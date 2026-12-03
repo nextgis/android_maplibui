@@ -196,25 +196,27 @@ public class TextEdit extends AppCompatEditText
         });
 
 
+        if (attributes.has(JSON_ONLY_FIGURES_KEY)) {
+            boolean onlyFigures = attributes.getBoolean(JSON_ONLY_FIGURES_KEY);
+            if (onlyFigures) {
+                //check field type
+                switch (fieldType) {
+                    default:
+                    case GeoConstants.FTInteger:
+                        setInputType(InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_CLASS_NUMBER);
+                        break;
 
-        boolean onlyFigures = attributes.getBoolean(JSON_ONLY_FIGURES_KEY);
-        if (onlyFigures) {
-            //check field type
-            switch (fieldType) {
-                default:
-                case GeoConstants.FTInteger:
-                    setInputType(InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_CLASS_NUMBER);
-                    break;
+                    case GeoConstants.FTLong:
+                        setInputType(InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_CLASS_NUMBER);
+                        break;
 
-                case GeoConstants.FTLong:
-                    setInputType(InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_CLASS_NUMBER);
-                    break;
-
-                case GeoConstants.FTReal:
-                    setInputType(InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                    break;
+                    case GeoConstants.FTReal:
+                        setInputType(InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                        break;
+                }
             }
         }
+
 
         if ( (fieldType == GeoConstants.FTLong ||
                 fieldType == GeoConstants.FTReal ||

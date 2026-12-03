@@ -179,7 +179,7 @@ public class RadioGroup extends android.widget.RadioGroup implements IFormContro
     public Object getValue()
     {
         RadioButton radioButton = findViewById(getCheckedRadioButtonId());
-        String value_alias = (String) radioButton.getText();
+        String value_alias =  radioButton == null ? null : (String) radioButton.getText();
         return mAliasValueMap.get(value_alias);
     }
 
