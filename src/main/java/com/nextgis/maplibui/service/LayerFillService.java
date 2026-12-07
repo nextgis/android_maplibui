@@ -101,11 +101,13 @@ import static com.nextgis.maplib.util.Constants.MESSAGE_ALERT_INTENT;
 import static com.nextgis.maplib.util.Constants.MESSAGE_EXTRA;
 import static com.nextgis.maplib.util.Constants.MESSAGE_EXTRA_IS_PARENTFILL;
 import static com.nextgis.maplib.util.Constants.MESSAGE_TITLE_EXTRA;
+import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_GEOTIFF;
 import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_MBTILES_RASTER;
 import static com.nextgis.maplib.util.NetworkUtil.configureSSLdefault;
 import static com.nextgis.maplib.util.NetworkUtil.getUserAgent;
 import static com.nextgis.maplibui.util.ConstantsUI.FILE_FORM;
 import static com.nextgis.maplibui.util.ConstantsUI.FILE_FORM_SECOND_PREFIX;
+import static com.nextgis.maplibui.util.ConstantsUI.FILE_GEO_TIFF;
 import static com.nextgis.maplibui.util.NotificationHelper.createBuilder;
 
 /**
@@ -148,6 +150,7 @@ public class LayerFillService extends Service implements IProgressor {
     public static final String KEY_IS_NGFP_OPEN = "isNgfpOpen";
     public static final String KEY_IS_NEW_JSON_FORM = "isNewJsonForm";
     public static final String KEY_IS_MBTILES_DIRECT_OPEN = "isDirectOpen";
+    public static final String KEY_IS_GEOTIFF = "isGeoTiff";
     public static final String KEY_MIN_ZOOM = "min_zoom";
     public static final String KEY_MAX_ZOOM = "max_zoom";
     public static final String KEY_VISIBLE = "visible";
@@ -489,6 +492,7 @@ public class LayerFillService extends Service implements IProgressor {
         Uri mUri;
         protected Layer mLayer;
         boolean isDirectMBtilesLoad = false;
+        boolean isGeoTiff = false;
         public boolean subTaskWasRunned = true;
 
         Map<Long, Uri> formsMapUris = new HashMap<>();
@@ -562,6 +566,7 @@ public class LayerFillService extends Service implements IProgressor {
     }
 
     private class VectorLayerFillTask extends LayerFillTask{
+
         VectorLayerFillTask(Intent intent) {
             super(intent);
             mLayer = new VectorLayerUI(mLayerGroup.getContext(), mLayerPath);
@@ -861,18 +866,6 @@ public class LayerFillService extends Service implements IProgressor {
                                 metaJson = formbuilder.getJSONObject("value");
                             }
                         }
-
-
-
-//                        if (allJson.has("resource")){
-//                            JSONObject idObj = allJson.getJSONObject("resource");
-//                            if (idObj.has("formbuilder_form")){
-//                                JSONObject formbuilder = allJson.getJSONObject("formbuilder_form");
-//                                if (formbuilder.has("value")){
-//                                    metaJson = formbuilder.getJSONObject("value");
-//                                }
-//                            }
-//                        }
                 }
 
                 if (metaJson != null) {
@@ -907,15 +900,20 @@ public class LayerFillService extends Service implements IProgressor {
 
     private class LocalTMSFillTask extends LayerFillTask{
         boolean mIsNgrc;
+        String mAccount ;
 
         LocalTMSFillTask(Intent intent) {
             super(intent);
             mLayer = new LocalTMSLayerUI(mLayerGroup.getContext(), mLayerPath);
             mIsNgrc = !intent.getExtras().containsKey(KEY_TMS_TYPE);
+            isGeoTiff = intent.getExtras().getBoolean(KEY_IS_GEOTIFF);
             isDirectMBtilesLoad = intent.getExtras().getBoolean(KEY_IS_MBTILES_DIRECT_OPEN, false);
             ((LocalTMSLayerUI) mLayer).setCacheSizeMultiply(intent.getExtras().getInt(KEY_TMS_CACHE));
+            mAccount = intent.getExtras().getString(KEY_ACCOUNT, "");
 
-            if (!mIsNgrc) { // it's zip
+            if (isGeoTiff){
+                ((LocalTMSLayerUI) mLayer).setTMSType(intent.getExtras().getInt(KEY_TMS_TYPE));
+            } else if (!mIsNgrc) { // it's zip
                 ((LocalTMSLayerUI) mLayer).setTMSType(intent.getExtras().getInt(KEY_TMS_TYPE));
                 initLayer();
             } else
@@ -929,15 +927,21 @@ public class LayerFillService extends Service implements IProgressor {
                 if (null == tmsLayer)
                     return false;
 
-                if (tmsLayer.getTMSType()==TMSTYPE_MBTILES_RASTER){
-                    tmsLayer.fillFromMBTiles(mUri, progressor, isDirectMBtilesLoad);
-                    return true;
-                }
 
-                if (mIsNgrc)
-                    tmsLayer.fillFromNgrc(mUri, progressor);
-                else
-                    tmsLayer.fillFromZip(mUri, progressor);
+                if (tmsLayer.getTMSType() == TMSTYPE_GEOTIFF){
+                    return downloadGeoTiff(mUri, progressor, tmsLayer);
+
+                } else {
+                    if (tmsLayer.getTMSType() == TMSTYPE_MBTILES_RASTER) {
+                        tmsLayer.fillFromMBTiles(mUri, progressor, isDirectMBtilesLoad);
+                        return true;
+                    }
+
+                    if (mIsNgrc)
+                        tmsLayer.fillFromNgrc(mUri, progressor);
+                    else
+                        tmsLayer.fillFromZip(mUri, progressor);
+                }
             } catch (IOException | NGException | RuntimeException e) {
                 e.printStackTrace();
                 setError(e.getLocalizedMessage(), progressor);
@@ -952,7 +956,82 @@ public class LayerFillService extends Service implements IProgressor {
         public String getDescription() {
             return mIsNgrc ? mLayerName : super.getDescription();
         }
+
+        public boolean downloadGeoTiff(Uri mUri, IProgressor progressor, TMSLayer tmsLayer){
+
+            InputStream inputStream;
+            String url = mUri.toString();
+            int fileSize = 0;
+            try {
+                if (NetworkUtil.isValidUri(url)) {
+                    HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+
+                    if (connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_PERM && mUri.getScheme().equals("http")) {
+                        url = url.replace("http", "https");
+                        configureSSLdefault();
+                        connection = (HttpsURLConnection) new URL(url).openConnection();
+                    } else {
+                        connection = (HttpURLConnection) new URL(url).openConnection();
+                    }
+                    connection.setRequestProperty("User-Agent", getUserAgent(Constants.MAPLIB_USER_AGENT_PART));
+                    connection.setRequestProperty("connection", "keep-alive");
+                    try {
+                        AccountUtil.AccountData accountData = AccountUtil.getAccountData(getApplicationContext(), mAccount);
+                        String basicAuth = NetworkUtil.getHTTPBaseAuth(accountData.login, accountData.password);
+                        if (null != basicAuth)
+                            connection.setRequestProperty("Authorization", basicAuth);
+                    } catch (IllegalStateException e) {
+                        e.printStackTrace();
+                        setError(e.getLocalizedMessage(), progressor);
+                        notifyError(mProgressMessage);
+                        return false;
+                    }
+
+                    fileSize = (int) connection.getContentLengthLong() / 1000;
+                    inputStream = connection.getInputStream();
+                } else
+                    inputStream = getContentResolver().openInputStream(mUri);
+
+                if (inputStream != null) {
+                    int nIncrement = 0;
+                    byte[] buffer = new byte[Constants.IO_BUFFER_SIZE];
+                    progressor.setMax(fileSize);
+                    progressor.setMessage(getString(com.nextgis.maplib.R.string.message_loading));
+
+                        if (!mLayerPath.exists() && !mLayerPath.mkdirs()) {
+                            throw new IOException("Cannot create directory: " + mLayerPath.getAbsolutePath());
+                        }
+
+                        File outputFile = new File(mLayerPath, FILE_GEO_TIFF);
+                        FileOutputStream output = new FileOutputStream(outputFile);
+                        byte[] buffer1 = new byte[Constants.IO_BUFFER_SIZE];
+                        int bytesRead;
+
+                        while ((bytesRead = inputStream.read(buffer1)) != -1) {
+                            nIncrement = nIncrement + bytesRead;
+                            output.write(buffer1, 0, bytesRead);
+                            progressor.setValue(nIncrement / 1000 );
+                        }
+                        inputStream.close();
+                    Bundle bundle = new Bundle();
+                    bundle.putSerializable(KEY_LAYER_PATH, mLayerPath);
+                    bundle.putString(KEY_NAME, mLayerName);
+                    bundle.putBoolean(KEY_WRITE_PERM, isWritePerm);
+
+//                    File dataFile = null;
+//                    dataFile = new File(mLayerPath, FILE_GEO_TIFF);
+
+                }
+                tmsLayer.setName(mLayerName);
+                tmsLayer.setVisible(true);
+                tmsLayer.save();
+                return true;
+            } catch (Exception ex) {
+                return false;
+            }
+        }
     }
+
 
     private class NGWVectorLayerFillTask extends LayerFillTask{
         private ArrayList<String> mLookupIds = new ArrayList<>();
@@ -971,10 +1050,9 @@ public class LayerFillService extends Service implements IProgressor {
                 // no write perm - we should turn off editing and sync to server
                 ((NGWVectorLayerUI) mLayer).setIsEditable(isWritePerm);
                 ((NGWVectorLayerUI)mLayer).setSyncDirection(2);
-                ((NGWVectorLayerUI) mLayer).save();
+                mLayer.save();
             }
 
-            //((NGWVectorLayerUI) mLayer).setDefaultFormId(bundle.getLongArray(KEY_DEFAULT_FORM_IDS));
             ((NGWVectorLayerUI) mLayer).setAccountName(intent.getExtras().getString(KEY_ACCOUNT));
             initLayer();
 
@@ -1021,7 +1099,6 @@ public class LayerFillService extends Service implements IProgressor {
                     error = getBaseContext().getString(R.string.pointz_alert);
                     isPointz = true;
                 }
-
 
                 setError(error, progressor);
                 if ("POINTZ".equals(e.getMessage())){

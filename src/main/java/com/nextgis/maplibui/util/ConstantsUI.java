@@ -62,6 +62,7 @@ public interface ConstantsUI
     String FILE_FORM = "form.json";
 
     String FILE_FORM_SECOND_PREFIX = "json_"; // store form in json file (next of NGFP file format. ngfp - old format now)
+    String FILE_GEO_TIFF = "tlayer.tif"; // store form in json file (next of NGFP file format. ngfp - old format now)
 
     int TOLERANCE_DP       = 20;
     int MIN_ZOOM_LEVEL     = 18;

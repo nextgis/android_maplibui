@@ -87,12 +87,15 @@ public class NGWResourcesListAdapter
     public Map<Integer, List<Option>> choosedOptionsRaster = new HashMap<>();
     public Map<Integer, List<Option>> choosedOptionsForms = new HashMap<>();
 
+
+
     // additional options - for raster layers and forms (case - more than one r/f for one layer)
     public static class Option {
         public final Long resId;
-        public final String resName;
-        public Option(Long resId, String resName) {
-            this.resId = resId; this.resName = resName; }
+        public final LayerWithStyles.RasterElement element;
+
+        public Option(Long resId,  LayerWithStyles.RasterElement element) {
+            this.resId = resId; this.element =element; }
     }
 
     public interface OnOptionsListener {
@@ -130,9 +133,9 @@ public class NGWResourcesListAdapter
                         LayerWithStyles layer = (LayerWithStyles)ingwResource;
                         if (checkNo == 1){
                             // raster
-                            Map<Long ,String> mapRasters = layer.getStyles();
+                            Map<Long , LayerWithStyles.RasterElement> mapRasters = layer.getStyles();
                             if (mapRasters != null ) {
-                                for (Map.Entry<Long, String> entry : mapRasters.entrySet()) {
+                                for (Map.Entry<Long, LayerWithStyles.RasterElement> entry : mapRasters.entrySet()) {
                                     options.add(new Option(
                                             entry.getKey(),
                                             entry.getValue()
@@ -141,9 +144,9 @@ public class NGWResourcesListAdapter
                             }
                         } else if (checkNo == 2){
                             // forms
-                            Map<Long ,String> mapForms = layer.getForms();
+                            Map<Long , LayerWithStyles.RasterElement> mapForms = layer.getForms();
                             if (mapForms != null ) {
-                                for (Map.Entry<Long, String> entry : mapForms.entrySet()) {
+                                for (Map.Entry<Long, LayerWithStyles.RasterElement> entry : mapForms.entrySet()) {
                                     options.add(new Option(
                                             entry.getKey(),
                                             entry.getValue()
@@ -657,12 +660,11 @@ public class NGWResourcesListAdapter
         final boolean[] selected = new boolean[options.size()];
 
         for (int i = 0; i < options.size(); i++) {
-            titles[i] = options.get(i).resName;
+            titles[i] = options.get(i).element.resName;
             selected[i] = false;
         }
-        selected[0] = true; // first selected by default
 
-        new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(titleResId )
                 .setMultiChoiceItems(titles, selected,
                         new DialogInterface.OnMultiChoiceClickListener() {
@@ -679,8 +681,10 @@ public class NGWResourcesListAdapter
                             if (selected[i])
                                 result.add(options.get(i));
 
-                        if (result.isEmpty())
+                        if (result.isEmpty()) {
+                            notifyDataSetChanged(); // redraw checks from  mCheckState
                             return; // no select - no check
+                        }
 
                         applyCheck(id, checkNo, true);
                         mOptionsListener.onOptionsSelected(id, checkNo, result);
@@ -693,7 +697,9 @@ public class NGWResourcesListAdapter
                         notifyDataSetChanged(); // redraw checks from  mCheckState
                     }
                 })
-                .show();
+                .create();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog .show();
     }
 
     private void showOptionsDialogForForms(final int id, final int checkNo, int titleResId) {
@@ -705,7 +711,7 @@ public class NGWResourcesListAdapter
 
         String[] titles = new String[options.size()];
         for (int i = 0; i < options.size(); i++) {
-            titles[i] = options.get(i).resName;
+            titles[i] = options.get(i).element.resName;
         }
 
         final int[] selected = { 0 }; // default 1 case

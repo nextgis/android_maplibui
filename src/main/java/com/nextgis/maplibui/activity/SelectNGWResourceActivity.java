@@ -40,6 +40,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Toast;
 
+import com.hypertrack.hyperlog.HyperLog;
 import com.nextgis.maplib.api.IGISApplication;
 import com.nextgis.maplib.api.ILayer;
 import com.nextgis.maplib.api.INGWLayer;
@@ -53,10 +54,13 @@ import com.nextgis.maplib.datasource.ngw.WebMap;
 import com.nextgis.maplib.map.LayerGroup;
 import com.nextgis.maplib.map.MapBase;
 import com.nextgis.maplib.map.MapContentProviderHelper;
+import com.nextgis.maplib.map.MapDrawable;
 import com.nextgis.maplib.map.NGWRasterLayer;
 import com.nextgis.maplib.map.VectorLayer;
+import com.nextgis.maplib.util.Constants;
 import com.nextgis.maplib.util.GeoConstants;
 import com.nextgis.maplib.util.NGWUtil;
+import com.nextgis.maplibui.GISApplication;
 import com.nextgis.maplibui.R;
 import com.nextgis.maplibui.dialog.NGWResourcesListAdapter;
 import com.nextgis.maplibui.fragment.LayerFillProgressDialogFragment;
@@ -67,6 +71,7 @@ import com.nextgis.maplibui.util.CheckState;
 import com.nextgis.maplibui.util.NGWCreateNewResourceTask;
 
 import java.lang.ref.WeakReference;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -77,8 +82,11 @@ import java.util.regex.Pattern;
 import static com.nextgis.maplib.datasource.ngw.Connection.NGWResourceTypeVectorLayer;
 import static com.nextgis.maplib.util.Constants.NOT_FOUND;
 import static com.nextgis.maplib.util.Constants.TAG;
+import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_GEOTIFF;
+import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_MBTILES_RASTER;
 import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_OSM;
 import static com.nextgis.maplib.util.NGWUtil.hasWritePerm;
+import static com.nextgis.maplibui.service.LayerFillService.TMS_LAYER;
 
 public class SelectNGWResourceActivity extends NGActivity implements View.OnClickListener {
     public final static int TYPE_ADD = 10;
@@ -283,7 +291,9 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
 
         final Connections connections = mListAdapter.getConnections();
         for (CheckState checkState : checkStates) {
-            if (checkState.isCheckState1()) { //create raster
+
+            //RASTER
+            if (checkState.isCheckState1()) {
                 final INGWResource resource = connections.getResourceById(checkState.getId());
                 if (resource instanceof LayerWithStyles) {
                     LayerWithStyles layer = (LayerWithStyles) resource;
@@ -294,6 +304,11 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
                     List<NGWResourcesListAdapter.Option> selectedRaterList = mListAdapter.choosedOptionsRaster.get(checkState.getId());
 
                     if (selectedRaterList == null){
+                        // case when simple RASTER - no vector
+                        if (layer.getStyles().isEmpty() && layer.getRemoteId() >-1)
+                            layer.addValueToStyle(layer.getRemoteId(), layer.getName(), false);
+
+
                         if (!layer.getStyles().isEmpty()) {
                             long styleId = layer.getStyleId(0);
                             String layerURL = layer.getTMSUrlByRemoteId(styleId);
@@ -326,40 +341,72 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
                         }
 
                     } else
-                        for (NGWResourcesListAdapter.Option option : selectedRaterList){
-                            // create tiles url
-                            String layerURL = layer.getTMSUrlByRemoteId(option.resId);
+                        for (NGWResourcesListAdapter.Option option : selectedRaterList) {
+                            if (option.element.isGeoTiffSource) {
+                                // geoTIFF
+                                // create tiles url
+                                String layerURL = ((LayerWithStyles) resource).getResourceUrl() + "/download";
 
-                            if (layerURL == null) {
-                                Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
-                                return false;
-                            }
+                                if (layerURL == null) {
+                                    Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
+                                    return false;
+                                }
 
-                            //create layer
-                            final NGWRasterLayer newLayer;
-                            if (resource instanceof WebMap) {
-                                final NGWWebMapLayerUI webmap = new NGWWebMapLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
-                                webmap.setChildren(((WebMap) resource).getChildren());
-                                newLayer = webmap;
+                                try {
+                                    // startCreate GEOTIFF layer
+                                    Intent intent = new Intent(this, LayerFillService.class);
+                                    intent.setAction(LayerFillService.ACTION_ADD_TASK);
+                                    intent.putExtra(LayerFillService.KEY_URI, Uri.parse(layerURL) );
+                                    intent.putExtra(LayerFillService.KEY_NAME, option.element.resName);
+                                    intent.putExtra(LayerFillService.KEY_INPUT_TYPE, TMS_LAYER);
+                                    intent.putExtra(LayerFillService.KEY_IS_GEOTIFF, true);
+                                    intent.putExtra(LayerFillService.KEY_LAYER_GROUP_ID,
+                                            ((MapDrawable) ((GISApplication) getApplicationContext()).getMap()).getId());
+                                    intent.putExtra(LayerFillService.KEY_TMS_TYPE, TMSTYPE_GEOTIFF);
+                                    intent.putExtra(LayerFillService.KEY_ACCOUNT, connection.getName());
+                                    LayerFillProgressDialogFragment.startFill(intent);
+
+                                }catch (Exception ex) {
+                                    Log.e(TAG, ex.toString());
+                                    HyperLog.v(Constants.TAG, ex.toString());
+                                }
                             } else {
-                                newLayer = new NGWRasterLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
-                                newLayer.getExtents().set(layer.getExtent());
-                            }
 
-                            newLayer.setName(option.resName);
-                            newLayer.setRemoteId(layer.getRemoteId());
-                            newLayer.setURL(layerURL);
-                            newLayer.setTMSType(TMSTYPE_OSM);
-                            newLayer.setVisible(true);
-                            newLayer.setAccountName(connection.getName());
-                            newLayer.setMinZoom(GeoConstants.DEFAULT_MIN_ZOOM);
-                            newLayer.setMaxZoom(GeoConstants.DEFAULT_MAX_ZOOM);
-                            mGroupLayer.addLayer(newLayer);
+                                // create tiles url
+                                String layerURL = layer.getTMSUrlByRemoteId(option.resId);
+
+                                if (layerURL == null) {
+                                    Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
+                                    return false;
+                                }
+
+                                //create layer
+                                final NGWRasterLayer newLayer;
+                                if (resource instanceof WebMap) {
+                                    final NGWWebMapLayerUI webmap = new NGWWebMapLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
+                                    webmap.setChildren(((WebMap) resource).getChildren());
+                                    newLayer = webmap;
+                                } else {
+                                    newLayer = new NGWRasterLayerUI(mGroupLayer.getContext(), mGroupLayer.createLayerStorage());
+                                    newLayer.getExtents().set(layer.getExtent());
+                                }
+
+                                newLayer.setName(option.element.resName);
+                                newLayer.setRemoteId(layer.getRemoteId());
+                                newLayer.setURL(layerURL);
+                                newLayer.setTMSType(TMSTYPE_OSM);
+                                newLayer.setVisible(true);
+                                newLayer.setAccountName(connection.getName());
+                                newLayer.setMinZoom(GeoConstants.DEFAULT_MIN_ZOOM);
+                                newLayer.setMaxZoom(GeoConstants.DEFAULT_MAX_ZOOM);
+                                mGroupLayer.addLayer(newLayer);
+                            }
                         }
                     mGroupLayer.save();
                 }
             }
 
+            //VECTOR
             if (checkState.isCheckState2()) { //create vector
                 final INGWResource resource = connections.getResourceById(checkState.getId());
                 if (resource instanceof LayerWithStyles) {
