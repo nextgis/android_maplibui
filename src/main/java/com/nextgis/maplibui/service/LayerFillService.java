@@ -46,6 +46,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Toast;
 
+import com.hypertrack.hyperlog.HyperLog;
 import com.nextgis.maplib.api.IGISApplication;
 import com.nextgis.maplib.api.ILayer;
 import com.nextgis.maplib.api.IProgressor;
@@ -97,17 +98,18 @@ import java.util.zip.ZipInputStream;
 
 import javax.net.ssl.HttpsURLConnection;
 
+import static com.nextgis.maplib.util.Constants.FILE_GEO_TIFF;
 import static com.nextgis.maplib.util.Constants.MESSAGE_ALERT_INTENT;
 import static com.nextgis.maplib.util.Constants.MESSAGE_EXTRA;
 import static com.nextgis.maplib.util.Constants.MESSAGE_EXTRA_IS_PARENTFILL;
 import static com.nextgis.maplib.util.Constants.MESSAGE_TITLE_EXTRA;
+import static com.nextgis.maplib.util.Constants.TAG;
 import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_GEOTIFF;
 import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_MBTILES_RASTER;
 import static com.nextgis.maplib.util.NetworkUtil.configureSSLdefault;
 import static com.nextgis.maplib.util.NetworkUtil.getUserAgent;
 import static com.nextgis.maplibui.util.ConstantsUI.FILE_FORM;
 import static com.nextgis.maplibui.util.ConstantsUI.FILE_FORM_SECOND_PREFIX;
-import static com.nextgis.maplibui.util.ConstantsUI.FILE_GEO_TIFF;
 import static com.nextgis.maplibui.util.NotificationHelper.createBuilder;
 
 /**
@@ -1027,6 +1029,8 @@ public class LayerFillService extends Service implements IProgressor {
                 tmsLayer.save();
                 return true;
             } catch (Exception ex) {
+                Log.e(TAG, ex.getMessage());
+                HyperLog.e(TAG, "download tiff fail with: " + ex.getMessage());
                 return false;
             }
         }

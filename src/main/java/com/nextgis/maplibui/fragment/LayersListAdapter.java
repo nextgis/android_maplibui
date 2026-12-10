@@ -361,10 +361,7 @@ public class LayersListAdapter extends BaseAdapter implements MapEventListener {
                                         } else if (i == R.id.menu_zoom_extent) {
                                             mMap.zoomToExtent(layer.getExtents());
                                         } else if (i == R.id.menu_download_tiles) {
-
                                             GeoEnvelope env = mMap.getCurrentBounds();
-
-
 
                                             if (layer instanceof RemoteTMSLayerUI) {
                                                 RemoteTMSLayerUI remoteTMSLayer = (RemoteTMSLayerUI) layer;
