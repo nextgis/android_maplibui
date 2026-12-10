@@ -292,9 +292,51 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
         final Connections connections = mListAdapter.getConnections();
         for (CheckState checkState : checkStates) {
 
-            //RASTER
+            INGWResource resource = connections.getResourceById(checkState.getId());
+            // check simple raster
+
+            if (resource.getType() == Connection.NGWResourceTypeRasterLayer  &&
+                    checkState.isCheckState2()){
+
+                LayerWithStyles layer = (LayerWithStyles) resource;
+                // get first style
+                Connection connection = layer.getConnection();
+                    // geoTiff offline
+//                if (layer.getStyles().isEmpty() && layer.getRemoteId() >-1)
+//                    layer.addValueToStyle(layer.getRemoteId(), layer.getName(), false);
+
+
+                // geoTIFF
+                // create tiles url
+                String layerURL = ((LayerWithStyles) resource).getResourceUrl() + "/download";
+
+                if (layerURL == null) {
+                    Toast.makeText(this, getString(com.nextgis.maplib.R.string.error_layer_create), Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+
+                try {
+                    // startCreate GEOTIFF layer
+                    Intent intent = new Intent(this, LayerFillService.class);
+                    intent.setAction(LayerFillService.ACTION_ADD_TASK);
+                    intent.putExtra(LayerFillService.KEY_URI, Uri.parse(layerURL) );
+                    intent.putExtra(LayerFillService.KEY_NAME, layer.getName() + "_offline");
+                    intent.putExtra(LayerFillService.KEY_INPUT_TYPE, TMS_LAYER);
+                    intent.putExtra(LayerFillService.KEY_IS_GEOTIFF, true);
+                    intent.putExtra(LayerFillService.KEY_LAYER_GROUP_ID,
+                            ((MapDrawable) ((GISApplication) getApplicationContext()).getMap()).getId());
+                    intent.putExtra(LayerFillService.KEY_TMS_TYPE, TMSTYPE_GEOTIFF);
+                    intent.putExtra(LayerFillService.KEY_ACCOUNT, connection.getName());
+                    LayerFillProgressDialogFragment.startFill(intent);
+                }catch (Exception ex) {
+                    Log.e(TAG, ex.toString());
+                    HyperLog.v(Constants.TAG, ex.toString());
+                }
+            }
+
+            //RASTER OTHER
             if (checkState.isCheckState1()) {
-                final INGWResource resource = connections.getResourceById(checkState.getId());
+
                 if (resource instanceof LayerWithStyles) {
                     LayerWithStyles layer = (LayerWithStyles) resource;
                     // get first style
@@ -310,7 +352,7 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
 
 
                         if (!layer.getStyles().isEmpty()) {
-                            long styleId = layer.getStyleId(0);
+                            long styleId = layer.getStyleId();
                             String layerURL = layer.getTMSUrlByRemoteId(styleId);
 
                             if (layerURL == null) {
@@ -407,8 +449,9 @@ public class SelectNGWResourceActivity extends NGActivity implements View.OnClic
             }
 
             //VECTOR
-            if (checkState.isCheckState2()) { //create vector
-                final INGWResource resource = connections.getResourceById(checkState.getId());
+            if (checkState.isCheckState2() && resource.getType() != Connection.NGWResourceTypeRasterLayer
+            ) { //create vector
+                resource = connections.getResourceById(checkState.getId());
                 if (resource instanceof LayerWithStyles) {
                     boolean writePerm = hasWritePerm((Resource) resource);
                     final LayerWithStyles layer = (LayerWithStyles) resource;

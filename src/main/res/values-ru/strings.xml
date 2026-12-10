@@ -469,8 +469,11 @@
     <string name="recording">Запись</string>
     <string name="no_geometry">Геометрия отсуствует</string>
 
-    <string name="forms_vector_layer">Векторный слой</string>
-    <string name="forms_title">Выбрать форму</string>
+    <string name="forms_vector_layer">Векторный слой:</string>
+    <string name="forms_title">Выбрать форму:</string>
 <!--    <string name="raster_title">Выберите стили</string>-->
-   <string name="raster_title">Растровые слои (стили)</string>
+   <string name="raster_title">Растровые слои (стили):</string>
+ <string name="offline">оффлайн</string>
+ <string name="online">онлайн</string>
+    <string name="raster_title_offline">Растровый оффлайн:</string>
 </resources>

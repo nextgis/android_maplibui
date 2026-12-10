@@ -488,10 +488,13 @@
     <string name="null_value">(null)</string>
 
 
-    <string name="forms_vector_layer">Vector Layer</string>
-    <string name="forms_title">Choose Form to add</string>
+    <string name="forms_vector_layer">Vector Layer:</string>
+    <string name="forms_title">Choose Form to add:</string>
 
-    <string name="raster_title">Raster layers (styles)</string>
-<!--    <string name="raster_title">Choose Styles</string>-->
+    <string name="raster_title">Raster layers (styles):</string>
+    <string name="offline">offline</string>
+    <string name="online">online</string>
+    <string name="raster_title_offline">Raster offline:</string>
+    <!--    <string name="raster_title">Choose Styles</string>-->
 
 </resources>

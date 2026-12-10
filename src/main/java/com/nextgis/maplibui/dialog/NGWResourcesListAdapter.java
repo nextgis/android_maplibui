@@ -23,6 +23,8 @@
 
 package com.nextgis.maplibui.dialog;
 
+import static android.view.View.GONE;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -402,7 +404,7 @@ public class NGWResourcesListAdapter
         }
 
         TextView tvDesc = v.findViewById(R.id.tvDesc);
-        tvDesc.setVisibility(View.GONE);
+        tvDesc.setVisibility(GONE);
 
         return v;
     }
@@ -468,6 +470,44 @@ public class NGWResourcesListAdapter
                     tvDesc.setText(mActivity.get().getString(R.string.resource_group));
                     break;
                 case Connection.NGWResourceTypeRasterLayer:
+
+                    if (null == v || v.getId() != R.id.ngw_layer_doublecheck_row) {
+//                            Log.e("CRVV", "Inflate view for  " + resource.getName());
+
+                        LayoutInflater inflater = LayoutInflater.from(mActivity.get());
+                        v = inflater.inflate(R.layout.row_ngwlayer_doublecheck, null);
+                        v.setId(R.id.ngw_layer_doublecheck_row);
+                    }
+                    if (resource instanceof  LayerWithStyles && ((LayerWithStyles)resource).getStyleCount() == 0){
+                        // hide online
+
+                        View rasterView1 = v.findViewById(R.id.check_raster);
+                        if (rasterView1 != null)
+                            rasterView1.setVisibility(GONE);
+                    }
+
+                    //add check listener
+                    checkBox1 = v.findViewById(R.id.checkBox1);
+                    setCheckBox(resourceType, checkBox1, id, 1);
+
+                    checkBox2 = v.findViewById(R.id.checkBox2);
+                    setCheckBox(resourceType, checkBox2, id, 2);
+
+                    ivIcon = v.findViewById(R.id.ivIcon);
+                    int icon  = R.drawable.ic_raster;
+                    ivIcon.setImageDrawable(ContextCompat.getDrawable(mActivity.get(), icon));
+
+                    tvDesc = v.findViewById(R.id.tvDesc);
+                    tvDesc.setText(mActivity.get().getString(R.string.raster_layer));
+
+                    TextView type1 = v.findViewById(R.id.type1); // raster
+                    TextView type2 = v.findViewById(R.id.type2); // vector
+                    // change for raster - offline (tiff) - online (usual rasters)
+                    type1.setText(R.string.online);
+                    type2.setText(R.string.offline);
+
+                    break;
+
                 case Connection.NGWResourceTypeWMSClient:
                     if (null == v || v.getId() != R.id.ngw_layer_check_row) {
 //                        Log.e("CRVV", "Inflate view for  " + resource.getName());
@@ -477,7 +517,7 @@ public class NGWResourcesListAdapter
                         v.setId(R.id.ngw_layer_check_row);
                     }
                     ivIcon = v.findViewById(R.id.ivIcon);
-                    int icon = resourceType == Connection.NGWResourceTypeRasterLayer ? R.drawable.ic_raster : R.drawable.ic_ngw_wms_client;
+                    icon = resourceType == Connection.NGWResourceTypeRasterLayer ? R.drawable.ic_raster : R.drawable.ic_ngw_wms_client;
                     ivIcon.setImageDrawable(ContextCompat.getDrawable(mActivity.get(), icon));
 
                     tvDesc = v.findViewById(R.id.tvDesc);
@@ -487,6 +527,9 @@ public class NGWResourcesListAdapter
                     checkBox1 = v.findViewById(R.id.checkBox1);
                     setCheckBox(resourceType, checkBox1, id, 1);
                     break;
+
+
+
                 case Connection.NGWResourceTypeVectorLayer:
                 case Connection.NGWResourceTypePostgisLayer:
                     LayerWithStyles layer = (LayerWithStyles) resource;
@@ -507,8 +550,6 @@ public class NGWResourcesListAdapter
                         setCheckBox(resourceType, checkBox2, id, 2);
                     } else {
                         if (null == v || v.getId() != R.id.ngw_layer_check_row) {
-//                            Log.e("CRVV", "Inflate view for  " + resource.getName());
-
                             LayoutInflater inflater = LayoutInflater.from(mActivity.get());
                             v = inflater.inflate(R.layout.row_ngwlayer_check, null);
                             v.setId(R.id.ngw_layer_check_row);
@@ -550,13 +591,13 @@ public class NGWResourcesListAdapter
                     return null;
             }
 
-            tvDesc.setVisibility(View.GONE);
+            tvDesc.setVisibility(GONE);
 
             if (!mShowCheckboxes) {
                 if (checkBox1 != null)
-                    v.findViewById(R.id.check_raster).setVisibility(View.GONE);
+                    v.findViewById(R.id.check_raster).setVisibility(GONE);
                 if (checkBox2 != null)
-                    v.findViewById(R.id.check_vector).setVisibility(View.GONE);
+                    v.findViewById(R.id.check_vector).setVisibility(GONE);
 //                if (checkBox3 != null)
 //                    v.findViewById(R.id.check_fb).setVisibility(View.GONE);
             }
