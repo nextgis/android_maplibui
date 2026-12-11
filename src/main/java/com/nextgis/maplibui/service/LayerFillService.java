@@ -168,10 +168,28 @@ public class LayerFillService extends Service implements IProgressor {
 
     public static final String KEY_USE_JSON_FORM_DIRECT_DOWNLOAD = "json_direct_form_download";
     public static final String KEY_WRITE_PERM = "write_perm";
+    public static final String KEY_RETRY = "retry";
 
     public static final String NGFP_META = "ngfp_meta.json";
     protected final static String NGFP_FILE_META = "meta.json";
     protected final static String NGFP_FILE_DATA = "data.geojson";
+
+    /**
+     * GeoTiff download resume state: keeps download progress (bytes already
+     * downloaded) and file path, so an interrupted download can be resumed.
+     */
+    public static long sGeoTiffDownloadedBytes = 0;
+    public static String sGeoTiffFilePath = null;
+    // layer dir path of the interrupted download, reused on retry to continue with the same layer
+    public static String sGeoTiffLayerDirPath = null;
+    public static boolean sGeoTiffResumeReady = false;
+
+    public static void resetGeoTiffResume() {
+        sGeoTiffDownloadedBytes = 0;
+        sGeoTiffFilePath = null;
+        sGeoTiffLayerDirPath = null;
+        sGeoTiffResumeReady = false;
+    }
 
 
     public static final short STATUS_START = 0;
@@ -379,6 +397,10 @@ public class LayerFillService extends Service implements IProgressor {
                 if ( (!(task instanceof UnzipForm) ) || task.subTaskWasRunned == false)
                     mProgressIntent.putExtra(KEY_MESSAGE, mProgressMessage);
 
+                // interrupted GeoTiff download: mark intent for retry dialog
+                if (!result && sGeoTiffResumeReady)
+                    mProgressIntent.putExtra(KEY_RETRY, true);
+
                 mProgressIntent.putExtra(KEY_STATUS, STATUS_STOP);
                 mProgressIntent.putExtra(KEY_CANCELLED, mIsCanceled);
                 mProgressIntent.putExtra(KEY_RESULT, result && !mIsCanceled);
@@ -389,7 +411,8 @@ public class LayerFillService extends Service implements IProgressor {
                         mLayerGroup.addLayer(task.getLayer());
                         mLayerGroup.save();
                     }
-                } else
+                } else if (!sGeoTiffResumeReady)
+                    // keep partially downloaded file for resume download
                     task.cancel();
 
                 if (task instanceof NGWVectorLayerFillTask) {
@@ -665,7 +688,7 @@ public class LayerFillService extends Service implements IProgressor {
                                 throw new IOException("Cannot create directory: " + mLayerPath.getAbsolutePath());
                             }
                             // Имя файла
-                            File outputFile = new File(mLayerPath, FILE_FORM_SECOND_PREFIX + formPrefix + ConstantsUI.FILE_FORM);
+                            File outputFile = new File(mLayerPath, FILE_FORM_SECOND_PREFIX + formPrefix + FILE_FORM);
                             FileOutputStream output = new FileOutputStream(outputFile);
                             byte[] buffer1 = new byte[8192];
                             int bytesRead;
@@ -701,7 +724,7 @@ public class LayerFillService extends Service implements IProgressor {
 
                         File dataFile = null;
                         if (isNewJsonFormOpened){
-                            dataFile =  new File(mLayerPath, FILE_FORM_SECOND_PREFIX + formPrefix + ConstantsUI.FILE_FORM);
+                            dataFile =  new File(mLayerPath, FILE_FORM_SECOND_PREFIX + formPrefix + FILE_FORM);
                         } else {
                             dataFile =  new File(mLayerPath, NGFP_FILE_DATA);
                         }
@@ -851,7 +874,7 @@ public class LayerFillService extends Service implements IProgressor {
                 if (null == vectorLayer)
                     return false;
                 String formPrefix = (isOpenNGFP ? "-1" :vectorLayer.getId()) + "_";
-                File form = new File(vectorLayer.getPath(), FILE_FORM_SECOND_PREFIX + formPrefix+ ConstantsUI.FILE_FORM);
+                File form = new File(vectorLayer.getPath(), FILE_FORM_SECOND_PREFIX + formPrefix+ FILE_FORM);
                 JSONObject metaJson = null;
                 if (!form.exists()) {
                     File meta = new File(mPath.getParentFile(),formPrefix +  NGFP_META);
@@ -964,9 +987,28 @@ public class LayerFillService extends Service implements IProgressor {
             InputStream inputStream;
             String url = mUri.toString();
             int fileSize = 0;
+            long fileSizeReal = 0;
+            File outputFile = null;
+            long downloadedBytes = 0;
+            boolean resumeDownload = false;
             try {
                 if (NetworkUtil.isValidUri(url)) {
+
                     HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+
+                    outputFile = new File(mLayerPath, FILE_GEO_TIFF);
+
+                    // resume interrupted download:
+                    resumeDownload = sGeoTiffResumeReady
+                            && sGeoTiffFilePath != null
+                            && sGeoTiffFilePath.equals(outputFile.getAbsolutePath())
+                            && sGeoTiffDownloadedBytes > 0;
+                    if (resumeDownload) {
+                        //skip part of downloaded data
+                        downloadedBytes = sGeoTiffDownloadedBytes;
+                        connection.setRequestProperty("Range", "bytes=" + downloadedBytes + "-");
+                    }
+
 
                     if (connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_PERM && mUri.getScheme().equals("http")) {
                         url = url.replace("http", "https");
@@ -989,13 +1031,13 @@ public class LayerFillService extends Service implements IProgressor {
                         return false;
                     }
 
-                    fileSize = (int) connection.getContentLengthLong() / 1000;
+                    fileSizeReal = connection.getContentLengthLong(); // download control
+                    fileSize = (int) fileSizeReal / 1000; // for progress
                     inputStream = connection.getInputStream();
                 } else
                     inputStream = getContentResolver().openInputStream(mUri);
 
                 if (inputStream != null) {
-                    int nIncrement = 0;
                     byte[] buffer = new byte[Constants.IO_BUFFER_SIZE];
                     progressor.setMax(fileSize);
                     progressor.setMessage(getString(com.nextgis.maplib.R.string.message_loading));
@@ -1004,15 +1046,19 @@ public class LayerFillService extends Service implements IProgressor {
                             throw new IOException("Cannot create directory: " + mLayerPath.getAbsolutePath());
                         }
 
-                        File outputFile = new File(mLayerPath, FILE_GEO_TIFF);
-                        FileOutputStream output = new FileOutputStream(outputFile);
+                        // append to partially downloaded file on resume
+                        FileOutputStream output = resumeDownload
+                                ? new FileOutputStream(outputFile, true)
+                                : new FileOutputStream(outputFile);
                         byte[] buffer1 = new byte[Constants.IO_BUFFER_SIZE];
                         int bytesRead;
 
-                        while ((bytesRead = inputStream.read(buffer1)) != -1) {
-                            nIncrement = nIncrement + bytesRead;
+                        while ((bytesRead = inputStream.read(buffer1)) != -1 && sGeoTiffDownloadedBytes < fileSizeReal) {
                             output.write(buffer1, 0, bytesRead);
-                            progressor.setValue(nIncrement / 1000 );
+                            downloadedBytes += bytesRead;
+                            // keep download progress in static variable for resume
+                            sGeoTiffDownloadedBytes = downloadedBytes;
+                            progressor.setValue((int) (downloadedBytes / 1000));
                         }
                         inputStream.close();
                     Bundle bundle = new Bundle();
@@ -1024,6 +1070,8 @@ public class LayerFillService extends Service implements IProgressor {
 //                    dataFile = new File(mLayerPath, FILE_GEO_TIFF);
 
                 }
+                // download finished: clear resume state
+                resetGeoTiffResume();
                 tmsLayer.setName(mLayerName);
                 tmsLayer.setVisible(true);
                 tmsLayer.save();
@@ -1031,6 +1079,14 @@ public class LayerFillService extends Service implements IProgressor {
             } catch (Exception ex) {
                 Log.e(TAG, ex.getMessage());
                 HyperLog.e(TAG, "download tiff fail with: " + ex.getMessage());
+                // download interrupted: save progress, file path and layer dir for resume download
+                if (outputFile != null && downloadedBytes > 0) {
+                    sGeoTiffFilePath = outputFile.getAbsolutePath();
+                    // keep the layer dir path so retry continues with the same layer folder
+                    sGeoTiffLayerDirPath = mLayerPath.getAbsolutePath();
+                    sGeoTiffResumeReady = true;
+                }
+                setError(ex.getLocalizedMessage(), progressor);
                 return false;
             }
         }

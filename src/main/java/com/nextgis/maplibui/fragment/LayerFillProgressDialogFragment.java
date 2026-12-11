@@ -38,6 +38,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.core.content.ContextCompat;
 
@@ -51,6 +52,7 @@ import com.nextgis.maplibui.R;
 import com.nextgis.maplibui.activity.NGActivity;
 import com.nextgis.maplibui.service.LayerFillService;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 
 // http://www.androiddesignpatterns.com/2013/04/retaining-objects-across-config-changes.html
@@ -59,6 +61,8 @@ public class LayerFillProgressDialogFragment extends Fragment {
     private static BroadcastReceiver mLayerFillReceiver;
     private static ProgressDialog mProgressDialog;
     private static boolean mIsShowing;
+    // keeps the original fill intent to restart the same task on download retry
+    private static Intent sFillIntent;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -92,6 +96,7 @@ public class LayerFillProgressDialogFragment extends Fragment {
     }
 
     public static void startFill(Intent intent) {
+        sFillIntent = intent;
         LayerFillProgressDialog dialog = new LayerFillProgressDialog();
         dialog.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, intent);
     }
@@ -203,22 +208,54 @@ public class LayerFillProgressDialogFragment extends Fragment {
                     }
 
                     boolean canceled = intent.getBooleanExtra(LayerFillService.KEY_CANCELLED, false);
-                    String toast = mActivity.get().getString(com.nextgis.maplibui.R.string.message_layer_created);
+                    String toast = mActivity.get().getString(R.string.message_layer_created);
                     boolean success = intent.getBooleanExtra(LayerFillService.KEY_RESULT, false);
                     if (!success) {
                         if (canceled)
-                            toast = mActivity.get().getString(com.nextgis.maplibui.R.string.canceled);
+                            toast = mActivity.get().getString(R.string.canceled);
                         else
                             toast = intent.getStringExtra(LayerFillService.KEY_MESSAGE);
                     }
 
                     if (intent.hasExtra(LayerFillService.KEY_MESSAGE)) {
-                        if (!intent.getBooleanExtra(IS_POINTS, false))
+                        boolean retryAvailable = intent.getBooleanExtra(LayerFillService.KEY_RETRY, false);
+                        if (retryAvailable && !success && !canceled) {
+                            // interrupted GeoTiff download: dialog with retry button
+                            final AlertDialog builder
+                                    = new AlertDialog.Builder(mActivity.get()).setTitle(title)
+                                    .setMessage(toast)
+                                    .setPositiveButton(R.string.retry, new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface dialog, int which) {
+                                            dialog.dismiss();
+                                            // restart the fill service to resume the download
+                                            if (sFillIntent != null && mActivity.get() != null) {
+                                                // reuse the same layer dir to continue with the same layer
+                                                if (LayerFillService.sGeoTiffResumeReady
+                                                        && LayerFillService.sGeoTiffLayerDirPath != null)
+                                                    // File implements Serializable, pass it directly
+                                                    sFillIntent.putExtra(LayerFillService.KEY_LAYER_PATH,
+                                                            new File(LayerFillService.sGeoTiffLayerDirPath));
+                                                startFill(sFillIntent);
+                                            }
+                                        }
+                                    })
+                                    .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface dialog, int which) {
+                                            dialog.dismiss();
+                                            LayerFillService.resetGeoTiffResume();
+
+                                        }
+                                    })
+                                    .create();
+                            builder.setCanceledOnTouchOutside(false);
+                            builder.show();
+                        } else if (!intent.getBooleanExtra(IS_POINTS, false))
                             Toast.makeText(mActivity.get(), toast, Toast.LENGTH_LONG).show();
                         else {
-
-                            final androidx.appcompat.app.AlertDialog builder
-                                    = new androidx.appcompat.app.AlertDialog.Builder(mActivity.get()).setTitle(title)
+                            final AlertDialog builder
+                                    = new AlertDialog.Builder(mActivity.get()).setTitle(title)
                                     .setMessage(toast)
                                     .setPositiveButton(R.string.ok, null)
                                     .create();
