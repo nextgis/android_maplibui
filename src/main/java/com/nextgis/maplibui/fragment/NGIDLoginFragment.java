@@ -63,7 +63,7 @@ import com.nextgis.maplibui.util.NGIDUtils;
 
 public class NGIDLoginFragment extends Fragment implements View.OnClickListener {
     protected EditText mLogin, mPassword;
-    protected TextInputLayout passwordLayout;
+    protected TextInputLayout passwordLayout, loginTextInput;
     protected Button mSignInButton;
     protected View progressArea;
     protected TextView mServer;
@@ -85,6 +85,7 @@ public class NGIDLoginFragment extends Fragment implements View.OnClickListener 
         mLogin = view.findViewById(R.id.login);
         mPassword = view.findViewById(R.id.password);
         passwordLayout = view.findViewById(R.id.password_layout);
+        loginTextInput = view.findViewById(R.id.loginTextInput);
         mSignInButton = view.findViewById(R.id.signin);
         mSignInButton.setOnClickListener(this);
         progressArea =  view.findViewById(R.id.progressArea);
@@ -139,6 +140,11 @@ public class NGIDLoginFragment extends Fragment implements View.OnClickListener 
         url = NetworkUtil.trimSlash(url);
         if (mServer != null)
             mServer.setText(getString(R.string.ngid_server, url));
+
+
+        //mLogin.setHint(url.equals(NGIDUtils.NGID_MY) ? R.string.user_name_ngid : R.string.user_name);
+        loginTextInput.setHint(url.equals(NGIDUtils.NGID_MY) ? R.string.user_name_ngid : R.string.user_name);
+
     }
 
     @Override
