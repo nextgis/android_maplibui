@@ -27,7 +27,6 @@
                  android:layout_height="wrap_content"
                  android:drawableEnd="?android:attr/listChoiceIndicatorMultiple"
                  android:drawablePadding="8dp"
-                 android:drawableRight="?android:attr/listChoiceIndicatorMultiple"
                  android:ellipsize="marquee"
                  android:gravity="center_vertical"
                  android:minHeight="?attr/listPreferredItemHeightSmall"

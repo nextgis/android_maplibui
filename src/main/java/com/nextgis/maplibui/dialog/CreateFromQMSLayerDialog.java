@@ -657,21 +657,50 @@ public class CreateFromQMSLayerDialog extends NGDialog {
             }
         }
 
-        private void setIcon(TextView view, String path) {
-            final int RIGHT = 2;
-            final int LEFT = 0;
 
-            boolean isRtl = ViewCompat.getLayoutDirection(view) == ViewCompat.LAYOUT_DIRECTION_RTL;
-            int drawableIndex = isRtl ? LEFT : RIGHT;
+        private void setIcon(TextView view, String path) {
+            final int TAG_CHECKBOX = R.id.item_checkbox;
+            Drawable checkbox = (Drawable) view.getTag(TAG_CHECKBOX);
+
+            if (checkbox == null) {
+                checkbox = view.getCompoundDrawablesRelative()[2];
+                view.setTag(TAG_CHECKBOX, checkbox);
+            }
 
             Drawable icon = Drawable.createFromPath(path);
+            if (icon != null) {
+                int width = checkbox != null ? checkbox.getIntrinsicWidth() : 24;
+                int height = checkbox != null ? checkbox.getIntrinsicHeight() : 24;
+                icon.setBounds(0, 0, width, height);
+            }
 
-            Drawable checkbox = view.getCompoundDrawables()[drawableIndex];
+            boolean isRtl = ViewCompat.getLayoutDirection(view)
+                    == ViewCompat.LAYOUT_DIRECTION_RTL;
 
-            if (icon != null)
-                icon.setBounds(0, 0, checkbox.getIntrinsicWidth(), checkbox.getIntrinsicHeight());
-
-            view.setCompoundDrawables(icon, null, checkbox, null);
+            if (isRtl) {
+                view.setCompoundDrawablesRelative(
+                        null, null, icon, null);
+            } else {
+                view.setCompoundDrawablesRelative(
+                        icon, null, checkbox, null);
+            }
         }
+
+//        private void setIcon(TextView view, String path) {
+//            final int RIGHT = 2;
+//            final int LEFT = 0;
+//
+//            boolean isRtl = ViewCompat.getLayoutDirection(view) == ViewCompat.LAYOUT_DIRECTION_RTL;
+//            int drawableIndex = isRtl ? LEFT : RIGHT;
+//
+//            Drawable icon = Drawable.createFromPath(path);
+//
+//            Drawable checkbox = view.getCompoundDrawables()[drawableIndex];
+//
+//            if (icon != null)
+//                icon.setBounds(0, 0, checkbox.getIntrinsicWidth(), checkbox.getIntrinsicHeight());
+//
+//            view.setCompoundDrawables(icon, null, checkbox, null);
+//        }
     }
 }
