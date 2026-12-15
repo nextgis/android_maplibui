@@ -285,42 +285,58 @@ public class LayersListAdapter extends BaseAdapter implements MapEventListener {
                                                 String one = arg0.getContext().getResources().getString(R.string.use_keys);
                                                 String two = arg0.getContext().getResources().getString(R.string.use_names);
 
-                                                final String[] items = {one, two};
+//                                                final String[] items = {one, two};
 
-                                                AlertDialog.Builder builder = new AlertDialog.Builder(arg0.getContext());
-                                                builder.setTitle(R.string.export_options);
-                                                updateChoise(0);
-                                                builder.setSingleChoiceItems(items, 0, new DialogInterface.OnClickListener() {
-                                                            public void onClick(DialogInterface dialog, int which) {
-                                                                updateChoise(which);
-                                                            }})
-                                                        .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
-                                                            public void onClick(DialogInterface dialog, int which) {
+                                                if (i == R.id.menu_share) {
+                                                    VectorLayer vectorLayer = (VectorLayer) layerui;
+                                                    LayerUtil.shareLayerAsGeoJSON(mActivity.get(), vectorLayer, true,
+                                                            false, null, true);
+                                                } else if (i == R.id.menu_save){
+                                                    mActivity.get().storeLayerForSave((VectorLayer) layerui);
+                                                    String fileName = normalizeLayerName(((VectorLayer) layerui).getName()) + ZIP_EXT;
+                                                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                                                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                                    intent.setType("*/*");
+                                                    intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                                                    mActivity.get().updateChoise(1);
+                                                    mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
+                                                }
 
-                                                                dialog.cancel();
-                                                                if (i == R.id.menu_share) {
-                                                                    VectorLayer vectorLayer = (VectorLayer) layerui;
-                                                                    LayerUtil.shareLayerAsGeoJSON(mActivity.get(), vectorLayer, true,
-                                                                            false, null, nChoise == 1);
-                                                                } else if (i == R.id.menu_save){
-                                                                    mActivity.get().storeLayerForSave((VectorLayer) layerui);
-                                                                    String fileName = normalizeLayerName(((VectorLayer) layerui).getName()) + ZIP_EXT;
-                                                                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                                                                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                                                                    intent.setType("*/*");
-                                                                    intent.putExtra(Intent.EXTRA_TITLE, fileName);
-                                                                    mActivity.get().updateChoise(nChoise);
-                                                                    mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
-                                                                }
-                                                            }})
-                                                        .setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
-                                                            @Override
-                                                            public void onClick(DialogInterface dialogInterface, int i) {
-                                                                dialogInterface.cancel();
-                                                            }
-                                                        })
-                                                        .create()
-                                                        .show();
+
+//                                                AlertDialog.Builder builder = new AlertDialog.Builder(arg0.getContext());
+//                                                builder.setTitle(R.string.export_options);
+//                                                updateChoise(0);
+//                                                builder.setSingleChoiceItems(items, 0, new DialogInterface.OnClickListener() {
+//                                                            public void onClick(DialogInterface dialog, int which) {
+//                                                                updateChoise(which);
+//                                                            }})
+//                                                        .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
+//                                                            public void onClick(DialogInterface dialog, int whi ch) {
+//
+//                                                                dialog.cancel();
+//                                                                if (i == R.id.menu_share) {
+//                                                                    VectorLayer vectorLayer = (VectorLayer) layerui;
+//                                                                    LayerUtil.shareLayerAsGeoJSON(mActivity.get(), vectorLayer, true,
+//                                                                            false, null, nChoise == 1);
+//                                                                } else if (i == R.id.menu_save){
+//                                                                    mActivity.get().storeLayerForSave((VectorLayer) layerui);
+//                                                                    String fileName = normalizeLayerName(((VectorLayer) layerui).getName()) + ZIP_EXT;
+//                                                                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+//                                                                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+//                                                                    intent.setType("*/*");
+//                                                                    intent.putExtra(Intent.EXTRA_TITLE, fileName);
+//                                                                    mActivity.get().updateChoise(nChoise);
+//                                                                    mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
+//                                                                }
+//                                                            }})
+//                                                        .setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
+//                                                            @Override
+//                                                            public void onClick(DialogInterface dialogInterface, int i) {
+//                                                                dialogInterface.cancel();
+//                                                            }
+//                                                        })
+//                                                        .create()
+//                                                        .show();
                                             }
                                         }
 //                                        else if (i == R.id.menu_save) {

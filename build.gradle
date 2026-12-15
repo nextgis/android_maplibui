@@ -120,13 +120,13 @@ dependencies {
 
     //implementation 'org.maplibre.gl:android-sdk:13.6.0'
     // implementation 'org.maplibre.gl:android-sdk-opengl:13.6.0' // old ardeno work with opengl correctly
-    implementation 'org.maplibre.gl:android-sdk-vulkan-opengl:13.6.1'
+    implementation 'org.maplibre.gl:android-sdk-vulkan-opengl:13.8.0'
 
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
     implementation 'androidx.core:core-ktx:1.19.0'
 
 
-//    implementation 'com.github.Jay-Goo:RangeSeekBar:3.0.0'
+//    implementation 'com.github.Rjkj,Jay-Goo:RangeSeekBar:3.0.0'
 
 
 //    debugImplementation "com.squareup.leakcanary:leakcanary-android:2.14"
