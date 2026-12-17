@@ -24,6 +24,8 @@
 package com.nextgis.maplibui.activity;
 
 import static com.nextgis.maplibui.util.ConstantsUI.CODE_SAVE_FILE;
+import static com.nextgis.maplibui.util.ConstantsUI.KEY_PREF_EXPORT_FORMAT_GEOJSON;
+import static com.nextgis.maplibui.util.ConstantsUI.KEY_PREF_EXPORT_FORMAT_KML;
 
 import android.app.Activity;
 import android.content.DialogInterface;
@@ -67,6 +69,7 @@ public class NGActivity
     protected String            mCurrentTheme;
     protected WeakReference<ILayer> layerToSave = new WeakReference<>(null);
     int nChoise =0;
+    String saveFormat = KEY_PREF_EXPORT_FORMAT_GEOJSON; // export format chosen for the save operation
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -197,6 +200,10 @@ public class NGActivity
         nChoise =choise;
     }
 
+    public void updateSaveFormat(String format){
+        saveFormat = format;
+    }
+
     @Override
     protected void onActivityResult(
             int requestCode,
@@ -207,11 +214,15 @@ public class NGActivity
         if (resultCode == RESULT_OK)
             switch (requestCode) {
                 case CODE_SAVE_FILE: // save file to
-                    // start to choose - export with aliases or not
+                    // dispatch export task by the chosen format (geojson or kml)
                     VectorLayer layer = (VectorLayer)getLayerForSave();
                     if (layer != null) {
                         storeLayerForSave(null);
-                        LayerUtil.shareLayerAsGeoJSON(NGActivity.this, layer, true,
+                        if (saveFormat.equals(KEY_PREF_EXPORT_FORMAT_KML))
+                            LayerUtil.exportLayerAsKML(NGActivity.this, layer, true,
+                                    true, data, nChoise == 1);
+                        else
+                            LayerUtil.shareLayerAsGeoJSON(NGActivity.this, layer, true,
                                 true, data, nChoise == 1);
                     }
                     break;

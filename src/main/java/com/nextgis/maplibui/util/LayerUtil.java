@@ -207,6 +207,14 @@ public final class LayerUtil {
         exportTask.execute();
     }
 
+    public static void exportLayerAsKML(Activity activity, VectorLayer layer, boolean proceedAttaches,
+                                        boolean isSave, Intent outputData,
+                                        boolean useAliases) {
+        ExportToKMLTask exportTask = new ExportToKMLTask(activity, layer, proceedAttaches, false, isSave,
+                outputData, useAliases);
+        exportTask.execute();
+    }
+
     public static String getGeometryName(Context context, int geometryType) {
         switch (geometryType) {
             case GeoConstants.GTPoint:

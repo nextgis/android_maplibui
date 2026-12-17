@@ -27,6 +27,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
+import android.preference.PreferenceManager;
 import com.google.android.material.snackbar.Snackbar;
 import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AlertDialog;
@@ -73,7 +74,12 @@ import com.nextgis.maplibui.util.UiUtil;
 import static com.nextgis.maplib.util.Constants.NOT_FOUND;
 import static com.nextgis.maplib.util.LayerUtil.normalizeLayerName;
 import static com.nextgis.maplibui.util.ConstantsUI.CODE_SAVE_FILE;
+import static com.nextgis.maplibui.util.ConstantsUI.KEY_PREF_EXPORT_FORMAT;
+import static com.nextgis.maplibui.util.ConstantsUI.KEY_PREF_EXPORT_FORMAT_GEOJSON;
+import static com.nextgis.maplibui.util.ConstantsUI.KEY_PREF_EXPORT_FORMAT_KML;
+import static com.nextgis.maplibui.util.ConstantsUI.KEY_PREF_EXPORT_FORMAT_CHOICE;
 import static com.nextgis.maplibui.util.ExportGeoJSONTask.ZIP_EXT;
+import static com.nextgis.maplibui.util.ExportToKMLTask.KML_EXT;
 
 import java.lang.ref.WeakReference;
 
@@ -278,29 +284,89 @@ public class LayersListAdapter extends BaseAdapter implements MapEventListener {
                                             assert layerui != null;
                                             layerui.changeProperties(mActivity.get());
                                         } else if (i == R.id.menu_share  || i == R.id.menu_save ) {
+
                                             assert layerui != null;
-
                                             if (layerui instanceof VectorLayer) {
+                                                final VectorLayer vectorLayer = (VectorLayer) layerui;
+                                                // export format is stored in the "export_format" preference:
+                                                // geojson / kml / choice
+                                                String exportFormat = PreferenceManager.getDefaultSharedPreferences(arg0.getContext())
+                                                        .getString(KEY_PREF_EXPORT_FORMAT, KEY_PREF_EXPORT_FORMAT_CHOICE);
 
-                                                String one = arg0.getContext().getResources().getString(R.string.use_keys);
-                                                String two = arg0.getContext().getResources().getString(R.string.use_names);
+                                                final String[] items = {
+                                                        arg0.getContext().getString(R.string.export_geojson),
+                                                        arg0.getContext().getString(R.string.export_kml)
+                                                };
+                                                final int[] chosenFormat = new int[1];
 
-//                                                final String[] items = {one, two};
-
-                                                if (i == R.id.menu_share) {
-                                                    VectorLayer vectorLayer = (VectorLayer) layerui;
-                                                    LayerUtil.shareLayerAsGeoJSON(mActivity.get(), vectorLayer, true,
-                                                            false, null, true);
-                                                } else if (i == R.id.menu_save){
-                                                    mActivity.get().storeLayerForSave((VectorLayer) layerui);
-                                                    String fileName = normalizeLayerName(((VectorLayer) layerui).getName()) + ZIP_EXT;
-                                                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                                                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                                                    intent.setType("*/*");
-                                                    intent.putExtra(Intent.EXTRA_TITLE, fileName);
-                                                    mActivity.get().updateChoise(1);
-                                                    mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
-                                                }
+                                                if (exportFormat.equals(KEY_PREF_EXPORT_FORMAT_CHOICE)) {
+                                                    // show dialog to choose the export format: geojson or kml
+                                                    AlertDialog.Builder builder = new AlertDialog.Builder(arg0.getContext());
+                                                    builder.setTitle(R.string.export_options);
+                                                    builder.setSingleChoiceItems(items, -1, new DialogInterface.OnClickListener() {
+                                                        public void onClick(DialogInterface dialog, int which) {
+                                                            chosenFormat[0] = which;
+                                                        }
+                                                    })
+                                                    .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
+                                                        public void onClick(DialogInterface dialog, int which) {
+                                                            dialog.cancel();
+                                                            boolean isGeojson = chosenFormat[0] == 0;
+                                                            if (i == R.id.menu_share) {
+                                                                if (isGeojson)
+                                                                    LayerUtil.shareLayerAsGeoJSON(mActivity.get(), vectorLayer, true, false, null, true);
+                                                                else
+                                                                    LayerUtil.exportLayerAsKML(mActivity.get(), vectorLayer, true, false, null, true);
+                                                            } else if (i == R.id.menu_save) {
+                                                                mActivity.get().storeLayerForSave(vectorLayer);
+                                                                String fileName = normalizeLayerName(vectorLayer.getName()) + (isGeojson ? ZIP_EXT : KML_EXT);
+                                                                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                                                                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                                                intent.setType("*/*");
+                                                                intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                                                                mActivity.get().updateSaveFormat(isGeojson ? KEY_PREF_EXPORT_FORMAT_GEOJSON : KEY_PREF_EXPORT_FORMAT_KML);
+                                                                mActivity.get().updateChoise(1);
+                                                                mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
+                                                            }
+                                                            }
+                                                        })
+                                                        .setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
+                                                            public void onClick(DialogInterface dialog, int which) {
+                                                                dialog.cancel();
+                                                            }
+                                                        })
+                                                        .create()
+                                                        .show();
+                                                    } else if (exportFormat.equals(KEY_PREF_EXPORT_FORMAT_KML)) {
+                                                        // export directly to KML, no format choice dialog
+                                                        if (i == R.id.menu_share) {
+                                                            LayerUtil.exportLayerAsKML(mActivity.get(), vectorLayer, true, false, null, true);
+                                                        } else if (i == R.id.menu_save) {
+                                                            mActivity.get().storeLayerForSave(vectorLayer);
+                                                            String fileName = normalizeLayerName(vectorLayer.getName()) + KML_EXT;
+                                                            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                                                            intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                                            intent.setType("*/*");
+                                                            intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                                                            mActivity.get().updateSaveFormat(KEY_PREF_EXPORT_FORMAT_KML);
+                                                            mActivity.get().updateChoise(1);
+                                                            mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
+                                                        }
+                                                    } else { // geojson - keep the behavior as before
+                                                        if (i == R.id.menu_share) {
+                                                            LayerUtil.shareLayerAsGeoJSON(mActivity.get(), vectorLayer, true, false, null, true);
+                                                        } else if (i == R.id.menu_save) {
+                                                            mActivity.get().storeLayerForSave(vectorLayer);
+                                                            String fileName = normalizeLayerName(vectorLayer.getName()) + ZIP_EXT;
+                                                            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                                                            intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                                            intent.setType("*/*");
+                                                            intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                                                            mActivity.get().updateSaveFormat(KEY_PREF_EXPORT_FORMAT_GEOJSON);
+                                                            mActivity.get().updateChoise(1);
+                                                            mActivity.get().startActivityForResult(intent, CODE_SAVE_FILE);
+                                                        }
+                                                    }
 
 
 //                                                AlertDialog.Builder builder = new AlertDialog.Builder(arg0.getContext());

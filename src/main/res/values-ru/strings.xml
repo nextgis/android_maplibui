@@ -306,6 +306,9 @@
     <string name="no_features">В слое нет объектов </string>
     <string name="discard">Не сохранять</string>
     <string name="error_export_geojson">Невозможно создать конечный geojson</string>
+    <string name="error_export_kml">Невозможно создать конечный KML</string>
+    <string name="export_geojson">GeoJSON</string>
+    <string name="export_kml">KML</string>
     <string name="attributes">Таблица объектов</string>
     <string name="error_cache">Неверный кэш, перестройте в настройках слоя</string>
     <string name="sync_disable">Отключить синхронизацию</string>

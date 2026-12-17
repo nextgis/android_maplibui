@@ -150,6 +150,14 @@ public interface ConstantsUI
 
     String PREF_SCREEN_TITLE = "pref_screen_title";
 
+    /**
+     * Export format preference (key "export_format" in preferences_general.xml)
+     */
+    String KEY_PREF_EXPORT_FORMAT      = "export_format";
+    String KEY_PREF_EXPORT_FORMAT_GEOJSON = "geojson";
+    String KEY_PREF_EXPORT_FORMAT_KML    = "kml";
+    String KEY_PREF_EXPORT_FORMAT_CHOICE = "choice";
+
 
     final int CODE_SAVE_FILE = 77; // сохранение файла - для onActivityResult
 
