@@ -242,7 +242,7 @@ public abstract class GISApplication extends Application
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                resetSyncTime();
+                resetSyncTime(null);
             }
         }, 2000);
 
@@ -758,7 +758,7 @@ public abstract class GISApplication extends Application
     }
 
 
-    public void resetSyncTime(){
+    public void resetSyncTime(Boolean newValue){
 
         AccountManager mAccountManager = AccountManager.get(this);
         for (Account account : mAccountManager.getAccountsByType(getAccountsType())) {
@@ -816,7 +816,7 @@ public abstract class GISApplication extends Application
                 saveSyncPeriodForAccount(this, account.name, period);
             }
 
-            SyncAccountWorker.schedulePeriodic(this, account.name, period);
+            SyncAccountWorker.schedulePeriodic(this, account.name, period, newValue);
 
 //            Log.d("SSYNC", "add again " + prefValue);
 //            Bundle bundle = new Bundle();

@@ -265,7 +265,7 @@ public class NGWSettingsFragment
             long period =  getAccountSyncTime(account,  (GISApplication)context.getApplicationContext());
 
             saveSyncPeriodForAccount(context, account.name, period);
-            SyncAccountWorker.schedulePeriodic(context, account.name, period);
+            SyncAccountWorker.schedulePeriodic(context, account.name, period, null);
         }
         // move sync to Worker
         //ContentResolver.setSyncAutomatically(account, authority, isEnabled);
@@ -367,7 +367,7 @@ public class NGWSettingsFragment
 
                     long period = interval;
                     saveSyncPeriodForAccount(getContext(), account.name, period );
-                    schedulePeriodic(getContext(), account.name, period);
+                    schedulePeriodic(getContext(), account.name, period, null);
 
                     // move sync to worker
                     // ((GISApplication)getContext().getApplicationContext()).setSyncPeriod(account,interval,bundle, true);

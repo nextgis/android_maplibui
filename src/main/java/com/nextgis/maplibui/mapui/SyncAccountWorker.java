@@ -55,9 +55,14 @@ public class SyncAccountWorker  extends Worker {
 
     public static final String WORKER_ACCOUNT_NAME = "account_name_worker";
 
+    public static final String WORKER_ONE_TIME = "onetime_worker";
+
+
     public static final String ALL_ACCOUNT_STRINGS = "allaccounts";
 
     public static final String SYNC_ALL = "account_sync_all"; // sync all - manual sync press
+
+    public static final String KEY_SYNC_NETWORK = "sync_network"; // "Use cellular network for sync" preference key
 
     public SyncAccountWorker(@NonNull Context context,
                        @NonNull WorkerParameters params){
@@ -70,27 +75,37 @@ public class SyncAccountWorker  extends Worker {
 
 
     public static void scheduleOneTime(Context context) {
+        // no network restriction - any network allowed
+        scheduleOneTime(context, null);
+    }
+
+    public static void scheduleOneTime(Context context, NetworkType networkType) {
 
         Data data = new Data.Builder()
                 .putString(WORKER_ACCOUNT_NAME, ALL_ACCOUNT_STRINGS)
                 .putBoolean(SYNC_ALL, true)
                 .build();
 
-        OneTimeWorkRequest manualRequest =
+        OneTimeWorkRequest.Builder builder =
                 new OneTimeWorkRequest.Builder(SyncAccountWorker.class)
-                        .setInputData(data)
-                        //.setConstraints(constraints)
-                        .build();
+                        .setInputData(data);
+
+        // optional network constraint: null - no restriction (any network),
+        // UNMETERED - Wi-Fi only, CONNECTED - any network incl. cellular
+        if (networkType != null)
+            builder.setConstraints(
+                    new Constraints.Builder()
+                        .setRequiredNetworkType(networkType)
+                        .build());
 
         WorkManager.getInstance(context)
-                .enqueueUniqueWork(
-                        "my_worker",
+                .enqueueUniqueWork(WORKER_ONE_TIME,
                         ExistingWorkPolicy.KEEP,
-                        manualRequest
+                        builder.build()
                 );
     }
 
-    public static void schedulePeriodic(Context context, String accountName, long secUpdateInterval) {
+    public static void schedulePeriodic(Context context, String accountName, long secUpdateInterval, Boolean newUseCellularNetworkValue) {
 
         Log.d("SYNC2S", "schedulePeriodic for " + accountName + " with " + secUpdateInterval);
 
@@ -98,8 +113,23 @@ public class SyncAccountWorker  extends Worker {
                 .putString(WORKER_ACCOUNT_NAME, accountName)
                 .build();
 
+        // respect "sync_network" setting: true (Yes) allows any network (incl. cellular);
+        // false (No) requires an unmetered network - i.e. Wi-Fi only
+        boolean useCellularNetwork = false;
+
+        if (newUseCellularNetworkValue != null)
+            useCellularNetwork = newUseCellularNetworkValue;
+        else
+         useCellularNetwork = "true".equals(
+                PreferenceManager.getDefaultSharedPreferences(context)
+                        .getString(KEY_SYNC_NETWORK, "false"));
+
+        NetworkType networkType = useCellularNetwork
+                ? NetworkType.CONNECTED
+                : NetworkType.UNMETERED;
+
         Constraints constraints = new Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiredNetworkType(networkType)
                 .build();
 
         PeriodicWorkRequest request =

@@ -566,7 +566,7 @@ public class VectorLayerSettingsActivity
 
                         long period = interval;
                         saveSyncPeriodForAccount(getContext(), account.name, period );
-                        schedulePeriodic(getContext(), account.name, period);
+                        schedulePeriodic(getContext(), account.name, period, null);
                     }
                 }
 
