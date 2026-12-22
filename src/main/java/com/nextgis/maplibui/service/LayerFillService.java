@@ -1054,21 +1054,33 @@ public class LayerFillService extends Service implements IProgressor {
                         int bytesRead;
 
                         while ((bytesRead = inputStream.read(buffer1)) != -1 && sGeoTiffDownloadedBytes < fileSizeReal) {
+                            try {Thread.sleep(100);} catch (Exception ex) {}
                             output.write(buffer1, 0, bytesRead);
                             downloadedBytes += bytesRead;
                             // keep download progress in static variable for resume
                             sGeoTiffDownloadedBytes = downloadedBytes;
                             progressor.setValue((int) (downloadedBytes / 1000));
+
+                            int percentage = (int) (((double)downloadedBytes / fileSizeReal  * 100f));
+                            Log.e("TTF", percentage + " %");
+
+//                            if (percentage > 80)
+//                                throw new IOException("xxx exx");
+
+                            if (progressor.isCanceled()){
+                                inputStream.close();
+                                resetGeoTiffResume();
+                                tmsLayer.delete(false);
+                                return false;
+                            }
                         }
                         inputStream.close();
-                    Bundle bundle = new Bundle();
-                    bundle.putSerializable(KEY_LAYER_PATH, mLayerPath);
-                    bundle.putString(KEY_NAME, mLayerName);
-                    bundle.putBoolean(KEY_WRITE_PERM, isWritePerm);
-
+                        Bundle bundle = new Bundle();
+                        bundle.putSerializable(KEY_LAYER_PATH, mLayerPath);
+                        bundle.putString(KEY_NAME, mLayerName);
+                        bundle.putBoolean(KEY_WRITE_PERM, isWritePerm);
 //                    File dataFile = null;
 //                    dataFile = new File(mLayerPath, FILE_GEO_TIFF);
-
                 }
                 // download finished: clear resume state
                 resetGeoTiffResume();
