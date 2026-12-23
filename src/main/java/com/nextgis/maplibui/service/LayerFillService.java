@@ -327,9 +327,13 @@ public class LayerFillService extends Service implements IProgressor {
 
                         return START_STICKY;
                     case ACTION_STOP:
-                        mQueue.clear();
                         mIsCanceled = true;
-                        startNextTask();
+                        for (LayerFillTask queued : mQueue)
+                            queued.cancel();
+                        mQueue.clear();
+                        // if thread still work - he delete and stopped
+                        if (!mIsRunning)
+                            startNextTask();
                         break;
                     case ACTION_SHOW:
                         mProgressIntent.putExtra(KEY_STATUS, STATUS_SHOW)
@@ -357,14 +361,12 @@ public class LayerFillService extends Service implements IProgressor {
         }
 
         mIsRunning = true;
+        mIsCanceled = false;
+        final LayerFillTask task = mQueue.remove(0);
         final IProgressor progressor = this;
         new Thread(new Runnable() {
             @Override
             public void run() {
-                if (mIsCanceled)
-                    return;
-
-                LayerFillTask task = mQueue.remove(0);
                 mNotifyTitle = task.getDescription();
 //                Log.e("RML", "run LayerFill: " + task.mLayerName);
 
@@ -404,16 +406,25 @@ public class LayerFillService extends Service implements IProgressor {
                 mProgressIntent.putExtra(KEY_RESULT, result && !mIsCanceled);
                 mProgressIntent.putExtra(KEY_TOTAL, mQueue.size());
 
-                if (result) {
+//                if (result) {
+//                    if (task.getLayer() != null) {
+//                        mLayerGroup.addLayer(task.getLayer());
+//                        mLayerGroup.save();
+//                    }
+//                } else
+//                    //if (!sGeoTiffResumeReady)
+//                    if (task.retryIntent == null)
+//                        // keep partially downloaded file for resume download
+//                        task.cancel();
+
+                if (result && !mIsCanceled) {
                     if (task.getLayer() != null) {
                         mLayerGroup.addLayer(task.getLayer());
                         mLayerGroup.save();
                     }
-                } else
-                    //if (!sGeoTiffResumeReady)
-                    if (task.retryIntent == null)
-                        // keep partially downloaded file for resume download
-                        task.cancel();
+                } else if (mIsCanceled || task.retryIntent == null)
+                    task.cancel();
+
 
                 if (task instanceof NGWVectorLayerFillTask) {
                     mProgressIntent.putExtra(KEY_SYNC, ((NGWVectorLayerFillTask) task).showSyncDialog());
@@ -514,7 +525,7 @@ public class LayerFillService extends Service implements IProgressor {
         public boolean isWritePerm = true;
         protected Layer mLayer;
         String mLayerName;
-        Intent retryIntent; // не null, if tast need be retry  - tiffr download for example
+        Intent retryIntent; // not null, if tast need be retry  - tiff download for example
         File mLayerPath;
         float mMinZoom, mMaxZoom;
         boolean mVisible;
@@ -574,10 +585,16 @@ public class LayerFillService extends Service implements IProgressor {
         }
 
         public void cancel() {
+
             if (mLayer != null)
                 mLayer.delete(true);
-            else if (mLayerPath != null)
+            if (mLayerPath != null)
                 FileUtil.deleteRecursive(mLayerPath);
+
+//            if (mLayer != null)
+//                mLayer.delete(true);
+//            else if (mLayerPath != null)
+//                FileUtil.deleteRecursive(mLayerPath);
         }
 
         void setError(String logMsg, IProgressor progressor) {
@@ -849,6 +866,13 @@ public class LayerFillService extends Service implements IProgressor {
                 return false;
             }
             return true;
+        }
+
+        @Override
+        public void cancel() {
+            // on startLayerFill == false  it's a folder existing layer
+            if (startLayerFill)
+                super.cancel();
         }
     }
 

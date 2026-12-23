@@ -479,6 +479,6 @@
  <string name="offline">оффлайн</string>
  <string name="online">онлайн</string>
  <string name="raster_title_offline">Растровый оффлайн:</string>
- <string name="tiffDownloadErrorText">Ошибка при загрузке файла:<string>
+ <string name="tiffDownloadErrorText">Ошибка при загрузке файла:</string>
 
 </resources>
