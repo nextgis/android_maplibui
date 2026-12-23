@@ -500,4 +500,6 @@
     <string name="raster_title_offline">Raster offline:</string>
     <!--    <string name="raster_title">Choose Styles</string>-->
 
+    <string name="tiffDownloadErrorText">Error on download file:</string>
+
 </resources>
