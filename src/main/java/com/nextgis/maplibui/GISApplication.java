@@ -296,9 +296,9 @@ public abstract class GISApplication extends Application
         }
     }
 
-    public void closeMapObj(){
-        mMap = null;
-    }
+//    public void closeMapObj(){
+//        mMap = null;
+//    }
 
     @Override
     public MapBase getMap()
