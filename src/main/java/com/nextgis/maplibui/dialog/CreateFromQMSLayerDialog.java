@@ -36,6 +36,7 @@ import androidx.appcompat.widget.SearchView;
 import androidx.core.view.ViewCompat;
 
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -54,6 +55,7 @@ import android.widget.SimpleAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.hypertrack.hyperlog.HyperLog;
 import com.nextgis.maplib.api.IGISApplication;
 import com.nextgis.maplib.api.ILayer;
 import com.nextgis.maplib.map.LayerGroup;
@@ -313,16 +315,30 @@ public class CreateFromQMSLayerDialog extends NGDialog {
             super.onPostExecute(response);
 
             if (response.isOk()) {
+                String responseStr = null ;
                 try {
-                    new JSONObject(response.getResponseBody());
-                    createLayer(response.getResponseBody(), contextWeakReference.get());
+                    responseStr = response.getResponseBody();
+                    JSONObject jsonObject =  new JSONObject(responseStr);
+                    createLayer(responseStr, contextWeakReference.get());
                 } catch (JSONException ignored) {
                     new AlertDialog.Builder(getContext())
                             .setMessage(R.string.qms_unavailable)
                             .setPositiveButton(R.string.ok, null)
                             .create()
                             .show();
+                    Log.e("Geoservices", "JSONException response = " + responseStr);
+                    HyperLog.e("Geoservices", "JSONException response = " + responseStr);
+                    HyperLog.e("Geoservices", "JSONException " + ignored.getLocalizedMessage() );
                     //Toast.makeText(mContext, R.string.qms_unavailable, Toast.LENGTH_SHORT).show();
+                } catch ( Exception ex) {
+                    new AlertDialog.Builder(getContext())
+                            .setMessage(com.nextgis.maplib.R.string.error_download_data)
+                            .setPositiveButton(R.string.ok, null)
+                            .create()
+                            .show();
+                    Log.e("Geoservices", "JSONException response = " + responseStr);
+                    HyperLog.e("Geoservices", "JSONException response = " + responseStr);
+                    HyperLog.e("Geoservices", "JSONException " + ex.getLocalizedMessage() );
                 }
 
             } else {
