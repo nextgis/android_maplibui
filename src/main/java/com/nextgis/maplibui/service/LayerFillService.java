@@ -1063,6 +1063,11 @@ public class LayerFillService extends Service implements IProgressor {
                 progressor.setMax(total > 0 ? (int) (total / 1000) : 0);
                 progressor.setMessage(getString(com.nextgis.maplib.R.string.message_loading));
 
+                if (!hasEnoughSpace(mLayerPath, total -downloaded )){
+                    setError(getApplicationContext().getString(R.string.not_enough_space), progressor);
+                    return false;
+                }
+
                 try (InputStream in = input;
                      FileOutputStream output = new FileOutputStream(outputFile, downloaded > 0)) {
                     byte[] buffer = new byte[Constants.IO_BUFFER_SIZE];
@@ -1097,6 +1102,11 @@ public class LayerFillService extends Service implements IProgressor {
                 return false;
             }
         }
+    }
+
+    public static boolean hasEnoughSpace(File dir, long requiredBytes) {
+        long reserve = 50L * 1024 * 1024; // запас 50 МБ
+        return dir.getUsableSpace() - reserve >= requiredBytes;
     }
 
 

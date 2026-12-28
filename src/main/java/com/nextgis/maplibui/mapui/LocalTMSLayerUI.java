@@ -23,6 +23,8 @@
 
 package com.nextgis.maplibui.mapui;
 
+import static com.nextgis.maplib.util.GeoConstants.TMSTYPE_GEOTIFF;
+
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
@@ -56,7 +58,12 @@ public class LocalTMSLayerUI
     @Override
     public Drawable getIcon(Context context)
     {
-        return ContextCompat.getDrawable(mContext, R.drawable.ic_raster);
+
+        if (mTMSType == TMSTYPE_GEOTIFF)
+            return ContextCompat.getDrawable(mContext, R.drawable.ic_raster_offline);
+        else
+            return ContextCompat.getDrawable(mContext, R.drawable.ic_raster);
+        //return ContextCompat.getDrawable(mContext, R.drawable.ic_raster);
     }
 
 
