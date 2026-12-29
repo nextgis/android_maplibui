@@ -215,10 +215,11 @@ public class FormBuilderModifyAttributesActivity extends ModifyAttributesActivit
                 JSONObject jsonObject = new JSONObject(formString);
                 JSONObject forbuilder = jsonObject.optJSONObject("formbuilder_form");
                 JSONObject value = forbuilder.optJSONObject("value");
-                JSONArray tabs = value.getJSONArray("items");
-
-                if (tabs.length() > 0)
-                    fillTabControls(layout, savedState, tabs, isJsonTypeForm);
+                if (value != null) {
+                    JSONArray tabs = value.getJSONArray("items");
+                    if (tabs.length() > 0)
+                        fillTabControls(layout, savedState, tabs, isJsonTypeForm);
+                }
             }
             else {
                 if (json instanceof JSONArray) {
@@ -260,7 +261,10 @@ public class FormBuilderModifyAttributesActivity extends ModifyAttributesActivit
 
                 }
             }
-        } catch (JSONException | IOException e) {
+        } catch (JSONException | IOException  e) {
+            e.printStackTrace();
+            Toast.makeText(this, getString(R.string.error_form_create), Toast.LENGTH_SHORT).show();
+        } catch ( Exception e){
             e.printStackTrace();
             Toast.makeText(this, getString(R.string.error_form_create), Toast.LENGTH_SHORT).show();
         }
